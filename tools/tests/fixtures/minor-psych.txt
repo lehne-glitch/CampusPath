@@ -1,0 +1,53 @@
+DEGREE AUDIT REPORTING SYSTEM
+Student, Test, Fictional
+Minor in Psychology
+Prepared On
+11/10/2026 10:00 AM
+Program Code
+MIN-PSY
+Catalog Year
+Fall 2026
+Student ID
+900000001
+
+Welcome to your requested Degree Audit.
+
+You're making progress: at least 1 requirement remains unmet.
+Requirement: Total Credit Hour/GPA Requirement
+Requirement Unfulfilled
+Total Credit Hour/GPA Requirement
+Earned: 30.00 Credits   1 Sub-group
+In-Progress: 12.00 Credits
+Needs: 138.00 Credits   1 Sub-group
+  Sub-Requirement Unfulfilled 1)
+Minimum of 62 upper division credit hours required --
+Needs: 62.00 Credits
+------------------------------
+Requirement: Psychology Minor Requirements
+Requirement Unfulfilled
+Psychology Minor Requirements
+Complete 28 credits.
+Earned:     0 Sub-groups
+Needs:     2 Sub-groups
+  Sub-Requirement Unfulfilled 1)
+Required Psychology Courses --
+Needs: 2 Courses
+Course List:
+PSY 201Z, 202Z
+  Sub-Requirement Unfulfilled 2)
+Upper Division Psychology --
+Needs: 20.00 Credits
+Not From:
+PSY 401 TO 409
+Course List:
+PSY 3**, 4**
+------------------------------
+Requirement: Minor GPA
+Requirement Unfulfilled
+Minor GPA
+Your Minor GPA currently is:
+0.00 GPA Hours 0.00 Points
+------------------------------
+This report is intended as an advising tool to assist students in
+evaluating progress toward a PSU baccalaureate degree, minor, or
+certificate.

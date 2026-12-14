@@ -1,0 +1,21 @@
+# Pipeline runtime output (regenerated each nightly run)
+pipeline/state/
+pipeline/logs/
+
+# Screenshots and notes from verification runs
+.claude/verify-evidence/
+
+# Local Claude settings
+.claude/settings.local.json
+
+# Never commit real student audits or secrets
+*.env
+.env*
+real-dars*
+*.dars.pdf
+
+# Dependencies and OS clutter
+node_modules/
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -1,0 +1,4 @@
+- Do not edit `data/or-ccn.js` by hand; regenerate it with `tools/extract-transfer.js`.
+- Keep PSU fetching inside `pipeline/`; the app's browser code should only load `data/*.js`.
+- Change schedules, limits, addresses and flags in `pipeline/config.js`, not in the code.
+- Run the pipeline tests with `node tools/tests/pipeline.js`; they use a fake PSU and need no network.

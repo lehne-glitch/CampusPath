@@ -1,0 +1,41 @@
+Portland State University DARsDegree Audit Reporting SystemTest Student
+Test, Student, A
+Bachelor of Science -Computer Science
+Prepared On
+11/10/2026 04:15 PM
+Program Code
+BS-CS
+Catalog Year
+Fall 2026
+Student ID
+900000001
+You're making progress: at least 1 requirement remains unmet.
+Requirement: Total Credit Hour/GPA Requirement	Requirement Unfulfilled	Total Credit Hour/GPA Requirement
+Student must complete a minimum of 180 credits, 62 Upper
+Division credits, and a cumulative GPA of 2.0.
+Earned:	0.00 Credits  1Sub-group
+In-Progress:	14.00 Credits
+Needs:	180.00 Credits  1Sub-group
+Requirement: University Studies - First Year Inquiry	Requirement Unfulfilled	University Studies - First Year Inquiry
+Complete one year-long First Year Inquiry course.
+Needs:	   3Sub-groups
+Fa26	UNST 101 A01	5.00	RE
+RACE & SOCIAL JUSTICE
+Requirement: University Studies - Sophomore Inquiry	Requirement Unfulfilled	University Studies - Sophomore Inquiry
+Needs:	   3Sub-groups
+Requirement: Computer Science Major	Requirement Unfulfilled	Computer Science Major
+Needs:	   4Sub-groups
+  Sub-Requirement Unfulfilled 1)	Complete the following math courses --
+Needs:	3	Courses
+Course List:
+MTH 251Z, 252Z, 261
+  Sub-Requirement Unfulfilled 2)	Lower division CS --
+Needs:	5	Courses
+Course List:
+CS 161, 162, 163, 250, 251
+Fa26	MTH 112Z 001	5.00	RE
+PRECALCULUS II
+Fa26	WR 121Z 004	4.00	RE
+COMPOSITION I
+This report is intended as an advising tool to assist students
+in evaluating progress toward a PSU baccalaureate degree.

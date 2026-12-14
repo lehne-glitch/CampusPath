@@ -1,0 +1,169 @@
+[image: Portland State University DARs]
+<https://app.banner.pdx.edu/uachieve_dashboard>DEGREE AUDIT REPORTING SYSTEM
+Test Student
+
+Audit ResultsStudent and Audit Information
+Request New Audit
+Student, Test, Fictional
+Bachelor of Science - BA: Finance
+Prepared On
+11/01/2026 10:00 AM
+Program Code
+BS-FIN
+Catalog Year
+Fall 2026
+Student ID
+900000001
+
+Welcome to your requested Degree Audit.
+
+You're making progress: at least 1 requirement remains unmet.
+Requirement: Total Credit Hour/GPA Requirement
+Requirement Unfulfilled
+Total Credit Hour/GPA Requirement
+Student must complete a minimum of 180 credits, 62 Upper
+Division credits, and a cumulative GPA of 2.5.
+Earned: 12.00 Credits   1 Sub-group
+In-Progress: 13.00 Credits
+Needs: 155.00 Credits   2 Sub-groups
+  Sub-Requirement Unfulfilled 1)
+Minimum of 62 upper division credit hours required --
+Needs: 62.00 Credits
+  Sub-Requirement Unfulfilled 2)
+Second Language Admission Deficiency --
+To clear deficiency you must complete two quarters
+of a college-level second language or above
+(or demonstrate equivalent proficiency)
+------------------------------
+Requirement: University Writing
+Requirement
+University Writing
+All students must complete 2 college-level
+composition courses or their approved equivalents.
+Students entering PSU as First year students will satisfy
+this requirement upon the completion of FRINQ and SINQ
+OR the first two years of The University Honors Program.
+------------------------------
+Requirement: University Writing
+Requirement Unfulfilled
+University Writing
+Earned:     1 Sub-group
+Needs:     1 Sub-group
+  Sub-Requirement Complete 1)
+One lower division Writing course -- Completed
+( 4.00Hours Taken) 1 Course Taken
+Fa25 WR 121Z PA1 4.00 A
+COMPOSITION I
+  Sub-Requirement Unfulfilled 2)
+Complete an additional WR course --
+Needs: 1 Set/Course
+Course List:
+WR 200, 222, 227Z WR 300, 323
+------------------------------
+Requirement: Bachelor of Science Degree Requirements
+Requirement Unfulfilled
+Bachelor of Science Degree Requirements
+Complete all 4 subgroups listed below --
+Earned:     0 Sub-groups
+Needs:     4 Sub-groups
+  Sub-Requirement Unfulfilled 1)
+Complete 1 Math/Stat course (minimum 3 credits)
+(excluding Math 100 and below) ---
+4.00Credits Taken
+Fa25 MTH 111Z PA1 4.00 B
+PRECALCULUS I
+  Sub-Requirement Unfulfilled 2)
+Complete 1 year of science (minimum 10 credits).
+Needs: 10.00 Credits
+Course List:
+BI *** CH *** G *** PH ***
+  Sub-Requirement Unfulfilled 3)
+Check for at least 2 lab science courses
+(minimum of 6 credits)
+Needs: 6.00 Credits 2 Sets/Courses
+Course List:
+BI 211 & 214, 212 & 215 PH 201 & 214, 202 & 215
+  Sub-Requirement Unfulfilled 4)
+Complete 10 credits from the Arts & Letters and/or
+Social Science Distribution areas ---
+4.00Credits Taken
+In-Prog->: 4.00 Credits
+Fa26 PSY 204 001 4.00 RE
+INTRO PSYCHOLOGY
+Fa25 WR 121Z PA1 4.00 A
+COMPOSITION I
+Needs: 2.00 Credits
+Course List:
+ENG *** PHL *** PSY *** SOC ***
+------------------------------
+Requirement: University Studies - First Year Inquiry
+Requirement Unfulfilled
+University Studies - First Year Inquiry
+Complete one year-long, 15 credit 100-level sequence.
+Earned:     0 Sub-groups
+Needs:     1 Sub-group
+  Sub-Requirement Unfulfilled 1)
+The Work of Art --
+0 Courses Taken
+In-Prog->: 1 Course Taken
+Fa26 UNST 131B 001 5.00 RE
+THE WORK OF ART
+Needs: 2 Courses
+Course List:
+UNST 132(Fa10 OR AFTER) [THE WORK OF ART ], 133(Fa10 OR AFTER)
+[THE WORK OF ART]
+------------------------------
+Requirement: University Studies - Sophomore Inquiry
+Requirement Unfulfilled
+University Studies - Sophomore Inquiry
+Choose 3 different UNST Sophomore Inquiry courses.
+Needs:     3 Sub-groups
+------------------------------
+Requirement: University Studies - Upper Division Cluster
+Requirement Unfulfilled
+University Studies - Upper Division Cluster
+Complete 12 credits in one upper division cluster.
+Needs:     1 Sub-group
+------------------------------
+Requirement: Business Administration Major Requirements
+Requirement Unfulfilled
+Business Administration Major Requirements
+Earned:     0 Sub-groups
+Needs:     2 Sub-groups
+  Sub-Requirement Unfulfilled 1)
+Required Business Core -- complete all courses
+listed below --
+0 Courses Taken
+In-Prog->: 1 Course Taken
+Fa26 BA 101Z 001 4.00 RE
+INTRODUCTION TO BUSINESS
+Needs: 3 Courses
+Course List:
+BA 211Z, 213Z, 301
+  Sub-Requirement Unfulfilled 2)
+Complete STAT 241 or STAT 243Z --
+Needs: 1 Course
+Course List:
+STAT 241, 243Z
+------------------------------
+Requirement: Finance Option
+Requirement Unfulfilled
+Finance Option
+Needs:     1 Sub-group
+  Sub-Requirement Unfulfilled 1)
+Required Finance Courses --
+Needs: 2 Courses
+Course List:
+FIN 319, 351
+------------------------------
+Requirement: Elective Credits
+Requirement
+Elective Credits
+Courses not specifically applied to the requirements
+above.
+------------------------------
+This report is intended as an advising tool to assist students in
+evaluating progress toward a PSU baccalaureate degree, minor, or
+certificate.
+------------------------------
+Legend
