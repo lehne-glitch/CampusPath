@@ -6,5 +6,5 @@ const { context } = require('../pipeline/cli');
 const { savePages, programMatch } = require('../pipeline/jobs');
 const [, , OUT] = process.argv; if (!OUT) { console.error('Give an output folder'); process.exit(1); }
 const ctx = context();
-savePages(ctx.adapter, (slug, url) => { const k = programMatch(slug, url); return k === 'major' || k === 'certificate' ? k : null; }, OUT, ctx.cfg)
+savePages(ctx.adapter, (slug, url) => { const k = programMatch(slug, url); return k === 'major' || k === 'maybe-major' || k === 'certificate' ? k : null; }, OUT, ctx.cfg)
   .then(n => console.log(`${n.major} major and ${n.certificate} certificate pages saved to ${OUT} · ${ctx.http.stats.requests} requests`), e => { console.error(e.message); process.exit(1); });

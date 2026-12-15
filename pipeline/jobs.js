@@ -156,14 +156,17 @@ const jobs = {
   },
 };
 
-// minor, major (ends in degree letters) or certificate page, by URL slug; graduate pages are skipped
+// minor, major or certificate page, by URL slug; graduate pages are skipped. Some majors' slugs have no degree letters
+// (…/undergraduate-programs/music): a page in a program folder is a 'maybe-major' until its text names a bachelor's degree.
 const MAJOR = /-(b-a|b-s|b-f-a|b-m|b-mus|b-s-w|b-a-s|bas|b-a-b-s|b-a-b-s-b-m)$|-b-a-b-s(-|$)|bachelor/;
+const MAJOR_TEXT = /\bBachelor of (Arts|Science|Music|Fine Arts|Social Work|Applied Science)\b|\bB\.(A|S|M|F\.A|S\.W|A\.S)\.|\bRequirements for the Major\b|\bMajor Requirements\b/i;
 const SKIP = /graduate-school|\/courses|master|doctor|ph-d|m-a|m-s|(^|[^r])graduate-programs|graduate-certificate|post-baccalaureate|tuition|enrollment|faculty|emerit|admission|advising|student-services|learning-outcomes/;
 function programMatch(slug, url) {
   if (SKIP.test(url.replace(/undergraduate/g, 'ug'))) return null;
   if (/\bminors?\b/.test(slug.replace(/-/g, ' '))) return 'minor';
   if (MAJOR.test(slug)) return 'major';
   if (/certificate/.test(slug)) return 'certificate';
+  if (/\/undergraduate-programs?\/[^/]+$/.test(url)) return 'maybe-major';
   return null;
 }
 async function savePages(adapter, match, dir, cfg, year = cfg.catalog.year) {
@@ -172,6 +175,8 @@ async function savePages(adapter, match, dir, cfg, year = cfg.catalog.year) {
   const B = new URL(cfg.catalog.baseFor(year)).pathname.replace(/\/$/, '');
   for (const p of pages) {
     if (!p.text) continue;
+    const f0 = found.get(p.url);
+    if (f0.kind === 'maybe-major') { if (!MAJOR_TEXT.test(p.text)) continue; f0.kind = 'major'; }
     const rel = new URL(p.url).pathname.slice(B.length + 1), f = rel.replace(/\//g, '__') + '.txt';
     fs.writeFileSync(path.join(dir, f), p.text);
     idx.push({ url: p.url, title: found.get(p.url).t || p.text.split('\n')[0], kind: found.get(p.url).kind, file: f, len: p.text.length, sha: p.sha });
