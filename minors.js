@@ -126,7 +126,7 @@ function readMinorDars(raw, typedName) {
   const P = S.profile; if (!String(raw || '').trim()) return { error: 'Paste your minor’s DARS, or choose a file.' };
   const P2 = parseDars(raw);
   if (!P2.rows.length && !P2.sections.length) return { error: 'That doesn’t look like a DARS report. Copy the whole Audit Results page for your minor.' };
-  if (hasMajorBlock(P2) && !looksLikeMinor(P2)) return { error: 'This looks like a <b>major’s</b> DARS, not a minor’s. Run an audit for the minor and paste that one. To replace your major’s DARS, use “Update DARS” at the top.' };
+  if (hasMajorBlock(P2) && !looksLikeMinor(P2)) return { error: 'This looks like a <b>major’s</b> DARS, not a minor’s. Run an audit for the minor and paste that one. To replace your major’s DARS, choose the CampusPath logo at the top.' };
   const name = minorNameFrom(P2) || titleCase(String(typedName || '').replace(/\bminor\b/i, '').trim());
   if (!name) return { askName: true, error: 'CampusPath couldn’t tell which minor this is, because the report doesn’t name one in a place it recognizes. Type the minor’s name, then analyze again.' };
   const key = minorId(name) || 'minor', sections = minorSections(P2, key, name);
