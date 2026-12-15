@@ -9,7 +9,7 @@ const psuScraper = require(ROOT + '/pipeline/adapters/psu-scraper');
 const { diffCourses } = require(ROOT + '/pipeline/lib/diff');
 const seats = require(ROOT + '/pipeline/lib/seats');
 const makeStore = require(ROOT + '/pipeline/lib/store');
-const { jobs } = require(ROOT + '/pipeline/jobs');
+const { jobs, programMatch, savePages } = require(ROOT + '/pipeline/jobs');
 const { whyDue, inWindow, main } = require(ROOT + '/pipeline/run');
 const baseCfg = require(ROOT + '/pipeline/config');
 
@@ -272,6 +272,32 @@ const mk = (c, f, extra = {}) => new PoliteFetcher({ ...baseCfg.polite, userAgen
     check('graduate courses (500+) are never requested', ![...k1.fk.log, ...k2.fk.log].some(r => /511|601/.test(r.url)) && k2.fk.log.some(r => /actg-335/.test(r.url)));
     check('the app keeps its own catalog year until you switch', /still uses 2026-2027/.test(k2.r.next) && fs.existsSync(path.join(tmp, 'data', baseCfg.catalog.file)));
     check('the crawl progress file is cleaned up once done', !fs.existsSync(path.join(tmp, 'pipeline/state/catalog-crawl-2027-2028.json')));
+  }
+  console.log('Bulletin program pages: majors with and without degree letters in the address');
+  {
+    const B = '/en/2026-2027/bulletin', MU = `${B}/college-of-the-arts/school-of-music-and-theater/undergraduate-programs`, PS = `${B}/college-of-urban-and-public-affairs/politics-and-global-affairs/political-science/undergraduate-programs`;
+    const a = (href, t) => `<a href="${href}">${t}</a>`, main = (h1, body) => `<html><nav>${a(B, 'Home')}</nav><div id="main"><h1>${h1}</h1>${body}</div></html>`;
+    const site = c => fake([
+      [/robots\.txt/, () => res(404)],
+      [/\/bulletin$/, () => res(200, a(`${B}/college-of-the-arts`, 'Arts') + a(`${B}/college-of-urban-and-public-affairs`, 'CUPA'))],
+      [/college-of-the-arts$/, () => res(200, a(MU, 'Music and Theater programs'))],
+      [/college-of-urban-and-public-affairs$/, () => res(200, a(PS, 'Political Science programs'))],
+      [/music-and-theater\/undergraduate-programs$/, () => res(200, a(`${MU}/music`, 'Music') + a(`${MU}/music-minor`, 'Music Minor') + a(`${MU}/theater-arts-b-a-b-s`, 'Theater Arts B.A./B.S.') + a(`${MU}/music-scholarships`, 'Scholarships'))],
+      [/political-science\/undergraduate-programs$/, () => res(200, a(`${PS}/political-science`, 'Political Science') + a(`${PS}/political-science-minor`, 'Political Science Minor') + a(`${PS}/womens-leadership-undergraduate-certificate`, 'Women’s Leadership Certificate'))],
+      [/\/music$/, () => res(200, main('Music', '<p>Bachelor of Arts (B.A.), Bachelor of Science (B.S.), Bachelor of Music (B.M.)</p><h2>Requirements for the Major</h2>'))],
+      [/\/political-science$/, () => res(200, main('Political Science', '<h2>Degree Requirements</h2><p>B.A./B.S. in Political Science</p>'))],
+      [/music-scholarships$/, () => res(200, main('Scholarships', '<p>Awards for students in the School of Music and Theater.</p>'))],
+      [/\/[a-z-]+$/, u => res(200, main(u.split('/').pop(), '<p>Program page</p>'))],
+    ], c);
+    const c = clock(), fk = site(c), http = mk(c, fk), dir = path.join(tmp, 'bulletin-pages');
+    const adapter = assertAdapter(psuScraper(baseCfg, { http, log: () => {} }));
+    const counts = await savePages(adapter, programMatch, dir, baseCfg, '2026-2027');
+    const idx = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'))), kinds = Object.fromEntries(idx.map(p => [p.url.split('/').pop(), p.kind]));
+    check('a major whose address has no degree letters is saved (Music, Political Science)', kinds.music === 'major' && kinds['political-science'] === 'major', JSON.stringify(kinds));
+    check('a major whose address ends in degree letters is still saved', kinds['theater-arts-b-a-b-s'] === 'major', JSON.stringify(kinds));
+    check('minors and certificates keep their kind', kinds['music-minor'] === 'minor' && kinds['political-science-minor'] === 'minor' && kinds['womens-leadership-undergraduate-certificate'] === 'certificate', JSON.stringify(kinds));
+    check('a non-program page in the same folder is not a major (Scholarships)', !kinds['music-scholarships'], JSON.stringify(kinds));
+    check('the counts match the saved pages', counts.major === 3 && counts.minor === 2 && counts.certificate === 1, JSON.stringify(counts));
   }
   console.log('a skipped host gets one more try an hour later');
   {
