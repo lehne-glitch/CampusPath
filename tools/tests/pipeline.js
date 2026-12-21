@@ -282,11 +282,14 @@ const mk = (c, f, extra = {}) => new PoliteFetcher({ ...baseCfg.polite, userAgen
       [/\/bulletin$/, () => res(200, a(`${B}/college-of-the-arts`, 'Arts') + a(`${B}/college-of-urban-and-public-affairs`, 'CUPA'))],
       [/college-of-the-arts$/, () => res(200, a(MU, 'Music and Theater programs'))],
       [/college-of-urban-and-public-affairs$/, () => res(200, a(PS, 'Political Science programs'))],
-      [/music-and-theater\/undergraduate-programs$/, () => res(200, a(`${MU}/music`, 'Music') + a(`${MU}/music-minor`, 'Music Minor') + a(`${MU}/theater-arts-b-a-b-s`, 'Theater Arts B.A./B.S.') + a(`${MU}/music-scholarships`, 'Scholarships'))],
+      [/music-and-theater\/undergraduate-programs$/, () => res(200, a(`${MU}/music`, 'Music') + a(`${MU}/music-minor`, 'Music Minor') + a(`${MU}/theater-arts-b-a-b-s`, 'Theater Arts B.A./B.S.') + a(`${MU}/music-scholarships`, 'Scholarships')
+        + a(`${MU}/departmental-honors`, 'Honors') + a(`${MU}/auditions`, 'Auditions') + a(`${MU}/film-studies-minor`, 'Film Studies Minor') + a(`${MU}/music-m-a`, 'Music M.A.'))],
+      [/departmental-honors$/, () => res(200, main('Departmental Honors', '<p>Students in the B.A., B.S. or B.M. program with a 3.5 GPA may apply for honors in music.</p>'))],
+      [/auditions$/, () => res(200, main('Auditions', '<p>All applicants to the Bachelor of Music must audition.</p>'))],
       [/political-science\/undergraduate-programs$/, () => res(200, a(`${PS}/political-science`, 'Political Science') + a(`${PS}/political-science-minor`, 'Political Science Minor') + a(`${PS}/womens-leadership-undergraduate-certificate`, 'Women’s Leadership Certificate'))],
       [/\/music$/, () => res(200, main('Music', '<p>Bachelor of Arts (B.A.), Bachelor of Science (B.S.), Bachelor of Music (B.M.)</p><h2>Requirements for the Major</h2>'))],
       [/\/political-science$/, () => res(200, main('Political Science', '<h2>Degree Requirements</h2><p>B.A./B.S. in Political Science</p>'))],
-      [/music-scholarships$/, () => res(200, main('Scholarships', '<p>Awards for students in the School of Music and Theater.</p>'))],
+      [/music-scholarships$/, () => res(200, main('Scholarships', '<p>Awards for students working toward a Bachelor of Music in the School of Music and Theater.</p>'))],
       [/\/[a-z-]+$/, u => res(200, main(u.split('/').pop(), '<p>Program page</p>'))],
     ], c);
     const c = clock(), fk = site(c), http = mk(c, fk), dir = path.join(tmp, 'bulletin-pages');
@@ -296,8 +299,12 @@ const mk = (c, f, extra = {}) => new PoliteFetcher({ ...baseCfg.polite, userAgen
     check('a major whose address has no degree letters is saved (Music, Political Science)', kinds.music === 'major' && kinds['political-science'] === 'major', JSON.stringify(kinds));
     check('a major whose address ends in degree letters is still saved', kinds['theater-arts-b-a-b-s'] === 'major', JSON.stringify(kinds));
     check('minors and certificates keep their kind', kinds['music-minor'] === 'minor' && kinds['political-science-minor'] === 'minor' && kinds['womens-leadership-undergraduate-certificate'] === 'certificate', JSON.stringify(kinds));
-    check('a non-program page in the same folder is not a major (Scholarships)', !kinds['music-scholarships'], JSON.stringify(kinds));
-    check('the counts match the saved pages', counts.major === 3 && counts.minor === 2 && counts.certificate === 1, JSON.stringify(counts));
+    check('a non-program page in the same folder is not a major, even when it mentions a degree (Scholarships, Honors, Auditions)', !kinds['music-scholarships'] && !kinds['departmental-honors'] && !kinds.auditions, JSON.stringify(kinds));
+    check('a minor whose name contains "m-s" is still a minor (Film Studies)', kinds['film-studies-minor'] === 'minor', JSON.stringify(kinds));
+    const pageHits = fk.log.filter(r => !/robots\.txt/.test(r.url)).map(r => r.url), twice = pageHits.filter((u, i) => pageHits.indexOf(u) !== i).map(u => u.split('/').pop());
+    check('every Bulletin page is requested at most once', twice.length === 0, JSON.stringify(twice));
+    check('graduate pages are never requested (Music M.A.)', !pageHits.some(u => /music-m-a$/.test(u)));
+    check('the counts match the saved pages', counts.major === 3 && counts.minor === 3 && counts.certificate === 1, JSON.stringify(counts));
   }
   console.log('a skipped host gets one more try an hour later');
   {
