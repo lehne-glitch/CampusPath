@@ -598,5 +598,25 @@ console.log('Current term: map colors and placeholders');
   run('Object.assign(M, M_BLANK())');
 }
 
+console.log('Start term and the “Choose a class” picker (sample DARS)');
+{ const run = js => vm.runInContext(js, t.__ctx);
+  run('Object.assign(M, M_BLANK())'); analyze(t, t.SAMPLE);
+  // the sample's first PSU classes are Fall 2025; its catalog year is Fall 2026
+  check('the start term is the first PSU term on the DARS when it’s earlier than the catalog year', run('tKey(startTerm())') === 'Fall 2025', run('tKey(startTerm())'));
+  check('so the 4-year finish is Spring 2029, not a year later', run('tKey(fourYearTerm())') === 'Spring 2029', run('tKey(fourYearTerm())'));
+  check('setup offers both: first PSU classes (picked) and the catalog year', (() => { const q = run('setupQuestions().find(q => q.id === "start").opts.map(o => o[1]).join("|")'); return /^Fall 2025\|Fall 2026\|/.test(q) && run('setupDefaults().start') === 'dars'; })(), run('setupQuestions().find(q => q.id === "start").opts.map(o => o[1]).join("|")'));
+  // every class the picker lists as fitting a slot's term stays in that term when chosen
+  const moved = JSON.parse(run(`(() => { const m0 = buildMap(), out = [];
+    for (const it of m0.items.filter(i => m0.placed.has(i.id) && slotState(i) === 'open')) { const k = m0.placed.get(it.id);
+      for (const r of slotBlock(it, k).rows.filter(r => !r.why.length).slice(0, 8)) { M.picks[it.id] = r.code; const m = buildMap(), p = m.items.find(i => i.code === r.code);
+        if (!p || m.placed.get(p.id) !== k) out.push(r.code + ' (' + tKey(m0.terms[k]) + ' → ' + (p && m.placed.has(p.id) ? tKey(m.terms[m.placed.get(p.id)]) : 'unplaced') + ')'); delete M.picks[it.id]; } }
+    return JSON.stringify(out); })()`));
+  check('a class listed as fitting a term stays in that term when chosen', moved.length === 0, moved.join(', '));
+  const html = run(`(() => { const m = buildMap(), it = m.items.find(i => m.placed.has(i.id) && slotState(i) === 'open' && slotBlock(i, m.placed.get(i.id)).rows.some(r => r.why.length && !r.block)), k = m.placed.get(it.id), sb = slotBlock(it, k);
+    return optionGroups(sb.rows, '', it.code, sb.where, sb.allowAnyway !== false); })()`);
+  check('the map’s picker offers no “Choose anyway” for classes that don’t fit the term', !/Choose anyway/.test(html) && /data-pick/.test(html), html.slice(0, 200));
+  run('Object.assign(M, M_BLANK())');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
