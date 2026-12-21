@@ -214,6 +214,7 @@ module.exports = function psuScraper(cfg, { http, log = () => {}, today = () => 
       while (queue.length && n < maxPages) {
         const u = queue.shift(); if (seen.has(u)) continue; seen.add(u); n++;
         let h = ''; try { h = (await http.get(origin + u)).body; } catch (e) { if (fatal(e)) throw e; continue; }
+        const hit = found.get(u); if (hit) { hit.text = mainText(h); hit.sha = sha(hit.text); }   // keep a matched page's text: no second download
         for (const m of h.matchAll(/<a[^>]+href="([^"#?]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
           const x = m[1].replace(origin, '').toLowerCase().replace(/\/$/, ''); if (!x.startsWith(B0) || seen.has(x)) continue;
           const kind = match(x.split('/').pop(), x); if (kind && !found.has(x)) found.set(x, { t: text(m[2]), kind });

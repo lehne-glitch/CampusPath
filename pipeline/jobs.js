@@ -157,10 +157,13 @@ const jobs = {
 };
 
 // minor, major or certificate page, by URL slug; graduate pages are skipped. Some majors' slugs have no degree letters
-// (…/undergraduate-programs/music): a page in a program folder is a 'maybe-major' until its text names a bachelor's degree.
+// (…/undergraduate-programs/music): a page in a program folder is a 'maybe-major' until its title names a bachelor's degree
+// or one of its own headings is a major's or degree's requirements. A sentence that only mentions a degree doesn't count.
 const MAJOR = /-(b-a|b-s|b-f-a|b-m|b-mus|b-s-w|b-a-s|bas|b-a-b-s|b-a-b-s-b-m)$|-b-a-b-s(-|$)|bachelor/;
-const MAJOR_TEXT = /\bBachelor of (Arts|Science|Music|Fine Arts|Social Work|Applied Science)\b|\bB\.(A|S|M|F\.A|S\.W|A\.S)\.|\bRequirements for the Major\b|\bMajor Requirements\b/i;
-const SKIP = /graduate-school|\/courses|master|doctor|ph-d|m-a|m-s|(^|[^r])graduate-programs|graduate-certificate|post-baccalaureate|tuition|enrollment|faculty|emerit|admission|advising|student-services|learning-outcomes/;
+const DEGREE = /\bBachelor of (Arts|Science|Music|Fine Arts|Social Work|Applied Science)\b|\bB\.(A|S|M|F\.A|S\.W|A\.S)\./;
+const REQ_HEADING = /^((B\.[A-Z./ ]+\s+)?Major Requirements|Requirements for the (B\.[A-Z./ ]+\s+)?Major|Degree Requirements)\s*:?$/i;
+function isMajorPage(text) { const lines = text.split('\n').map(l => l.trim()).filter(Boolean); return DEGREE.test(lines[0] || '') || lines.some(l => REQ_HEADING.test(l)); }
+const SKIP = /graduate-school|\/courses|master|doctor|ph-d|(^|[/-])m-[as]($|[/-])|(^|[^r])graduate-programs|graduate-certificate|post-baccalaureate|tuition|enrollment|faculty|emerit|admission|advising|student-services|learning-outcomes/;
 function programMatch(slug, url) {
   if (SKIP.test(url.replace(/undergraduate/g, 'ug'))) return null;
   if (/\bminors?\b/.test(slug.replace(/-/g, ' '))) return 'minor';
@@ -171,12 +174,14 @@ function programMatch(slug, url) {
 }
 async function savePages(adapter, match, dir, cfg, year = cfg.catalog.year) {
   fs.mkdirSync(dir, { recursive: true });
-  const found = await adapter.crawlBulletin({ match, skip: SKIP, year }), pages = await adapter.getPages([...found.keys()]), idx = [];
+  const found = await adapter.crawlBulletin({ match, skip: SKIP, year }), idx = [];
+  const crawled = [...found].filter(([, v]) => v.text).map(([url, v]) => ({ url, text: v.text, sha: v.sha }));
+  const pages = [...crawled, ...await adapter.getPages([...found.keys()].filter(u => !found.get(u).text))];   // only pages the crawl didn't read
   const B = new URL(cfg.catalog.baseFor(year)).pathname.replace(/\/$/, '');
   for (const p of pages) {
     if (!p.text) continue;
     const f0 = found.get(p.url);
-    if (f0.kind === 'maybe-major') { if (!MAJOR_TEXT.test(p.text)) continue; f0.kind = 'major'; }
+    if (f0.kind === 'maybe-major') { if (!isMajorPage(p.text)) continue; f0.kind = 'major'; }
     const rel = new URL(p.url).pathname.slice(B.length + 1), f = rel.replace(/\//g, '__') + '.txt';
     fs.writeFileSync(path.join(dir, f), p.text);
     idx.push({ url: p.url, title: found.get(p.url).t || p.text.split('\n')[0], kind: found.get(p.url).kind, file: f, len: p.text.length, sha: p.sha });
