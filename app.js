@@ -1205,7 +1205,7 @@ function viewReview() {
   const ipTerm = P.inProgress[0] ? termName(P.inProgress[0].term) : '';
   const prog = P.major ? `${P.major}${P.degree ? ', ' + P.degree : ''}` : (P.programTitle || 'Not recognized');
   return `<section class="wrap settings">
- <div class="head"><div><h1>Settings</h1><p>Change an answer and your map rebuilds.</p></div></div>
+ <div class="head"><div><h1>Settings</h1><p>Change an answer and your map rebuilds.</p></div><a class="btn ghost" id="setReplace" href="#plan">Replace your DARS</a></div>
  ${saveCardHTML()}
  ${setupSettingsCard()}
  ${typeof tqSettingsCard === 'function' ? tqSettingsCard() : ''}

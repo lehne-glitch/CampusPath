@@ -581,6 +581,12 @@ input[type=radio]:focus-visible{outline:2px solid var(--brand-strong);outline-of
 ﻿/* graduation map: decluttered header, full term columns */
 .gstats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 20px}
 .gstats .stat{background:var(--surface-card);border:1px solid var(--border)}
+.statbtn{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}.statbtn:hover:not(:disabled){border-color:var(--brand-strong)}.statbtn:disabled{cursor:default}
+.nextsteps{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0 0 20px;padding:0;list-style:none;counter-reset:ns}
+.nextsteps li{display:flex;align-items:baseline;gap:8px;counter-increment:ns}.nextsteps li::before{content:counter(ns);display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--brand-strong);color:#fff;font:700 12px/1 Inter,sans-serif;align-self:center}
+.nextsteps li.done::before{content:"✓";background:var(--success)}.nextsteps button:disabled{text-decoration:none;color:var(--muted);cursor:default}
+.mitem.flash{animation:flash 1.4s ease-out}@keyframes flash{0%,40%{box-shadow:0 0 0 4px var(--brand-strong)}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.mitem.flash{animation:none;outline:3px solid var(--brand-strong)}}
 .myear .cap{color:var(--muted)}
 .gnote{margin:0 0 16px;border:1px solid var(--border);border-radius:6px;background:var(--surface-card);padding:0 14px}
 .gnote>summary{cursor:pointer;padding:12px 0;font-weight:600;color:var(--brand-strong)}

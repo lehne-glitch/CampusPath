@@ -429,7 +429,7 @@ function itemBadge0(it) {
   if (it.warn && it.warn.length) return `<span class="mb warn">⚠ ${esc(it.warn[0])}</span>`;
   if (it.minor && it.missing) return `<span class="mb warn">needs ${esc(it.missing[0])}</span>`;
   if (it.mates && it.mates.length && MAP) return `<span class="mb">🔗 with ${it.mates.map(d => esc(MAP.byId.get(d).code)).join(', ')}</span>`;
-  if (it.chain && (it.kind === 'major' || it.kind === 'option')) return it.slack === 0 ? '<span class="mb hard">⛓ no slack</span>' : `<span class="mb">⛓ can slip ${it.slack}</span>`;
+  if (it.chain && (it.kind === 'major' || it.kind === 'option')) return it.slack === 0 ? '<span class="mb hard" title="Part of a prerequisite chain: delaying this class delays graduation">⛓ no slack</span>' : `<span class="mb" title="Part of a prerequisite chain: it can move ${it.slack} term${it.slack > 1 ? 's' : ''} later without delaying graduation">⛓ can slip ${it.slack}</span>`;
   if (it.prefKey && MAP && MAP.placed.has(it.id) && tKey(MAP.terms[MAP.placed.get(it.id)]) !== it.prefKey && tkey(fromKey(it.prefKey)) >= tkey(MAP.terms[0])) return `<span class="mb">PSU map: ${it.prefKey}</span>`;
   if (!it.code) return '<span class="mb soft">◌ choose a course</span>';
   if (it.season && it.kind === 'lang') return `<span class="mb">${it.season} on path</span>`;
@@ -441,7 +441,7 @@ function viewMap() {
   const L = languagePlan();
   // "late" only means something against a deadline the student set (or classes that don't fit at all)
   const grad = m.gradIdx >= 0 ? m.terms[m.gradIdx] : P.nextTerm, late = (M.target && m.gradIdx > m.targetIdx) || m.unplaced.length;
-  const oc = openChoices(m), short = Math.max(0, m.total - m.projected), upShort = Math.max(0, m.upperReq - m.upperDone - m.upperPlanned);
+  const oc = openChoices(m), nOpen = oc.open + oc.sugg, short = Math.max(0, m.total - m.projected), upShort = Math.max(0, m.upperReq - m.upperDone - m.upperPlanned);
   const cy = startTerm(), startOpts = [['', P.catalog && /^\w+ 20\d\d$/.test(P.catalog) ? `${P.catalog} (catalog year)` : 'Not set']]; const fp = firstPsuTerm(); if (fp) startOpts.push([fp, `${fp} (first PSU classes)`]);
   for (let y = P.nextTerm.year; y >= P.nextTerm.year - 8; y--) if (`Fall ${y}` !== P.catalog && `Fall ${y}` !== fp) startOpts.push([`Fall ${y}`, `Fall ${y}`]);   // the catalog year is already the first option
   const D = m.dm, dmOpts = D.map && !D.candidates.includes(D.map) ? [D.map, ...D.candidates] : D.candidates;
@@ -463,7 +463,6 @@ function viewMap() {
  ${upShort ? `<div class="note" style="background:var(--warning-bg)"><span>⬆</span><span>Plan ${upShort} more upper-division credits (300/400-level) in your open space to reach ${m.upperReq}.</span></div>` : ''}
  ${short ? `<div class="note" style="background:var(--warning-bg)"><span>➕</span><span>This map reaches ${m.projected} of ${m.total} credits. Add ${short} credits with heavier terms or another term.</span></div>` : ''}`,
    typeof setupNotes === 'function' ? setupNotes() : '',
-   `<div class="mlegend" style="margin:4px 0 0">${Object.entries(KIND).map(([k, [n, c]]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i class="lslot"></i>Choose a class</span><span>⛓ prerequisite chain · “no slack” means delaying it delays graduation</span></div>`,
    '<p class="small" style="margin:0">This is a draft to discuss with your advisor, not an official plan. Offerings beyond PSU’s 3-year projections assume the same seasonal pattern.</p>'].join('').trim();
   const nNotes = (notes.match(/class="(note|advisor|pend)/g) || []).length;
   const finish = m.four && tkey(m.four) >= tkey(P.nextTerm) ? (tooLate(grad) ? `4 years is ${tKey(m.four)}` : 'within 4 years') : '';
@@ -483,10 +482,16 @@ function viewMap() {
  <div class="gstats">
   <div class="stat"><b style="color:${late ? 'var(--danger)' : 'var(--success)'}">${m.unplaced.length || m.creditShort ? 'Later than shown' : tKey(grad)}</b><span>Projected graduation${finish ? ' · ' + finish : ''}</span></div>
   <div class="stat"><b>${Math.min(m.total, m.projected)} / ${m.total}</b><span>Credits by graduation</span></div>
-  <div class="stat"><b>${oc.open + oc.sugg}</b><span>Class choices still open</span></div>
+  <button class="stat statbtn" id="mNextOpen" data-jumpopen ${nOpen ? '' : 'disabled'} title="Go to the next class to choose"><b>${nOpen}</b><span>Class choices still open${nOpen ? ` · ${oc.open} to choose${oc.sugg ? `, ${oc.sugg} suggested` : ''} · show me →` : ''}</span></button>
  </div>
+ <ol class="nextsteps" aria-label="Next steps">
+  <li class="${nOpen ? '' : 'done'}"><button class="tlink" data-jumpopen ${nOpen ? '' : 'disabled'}>Choose your open classes</button><span class="small">${nOpen ? `${nOpen} left` : 'Done'}</span></li>
+  <li><a class="tlink" href="#plan/current-term">Plan your ${tKey(P.nextTerm)} schedule</a><span class="small">Pick sections and times</span></li>
+  <li><a class="tlink" href="#plan/advising">Send it to your advisor</a><span class="small">A summary to review together</span></li>
+ </ol>
  ${adjust}
  <details class="gnote"${nNotes && (late || m.fourLate) ? ' open' : ''}><summary>Notes${nNotes ? ` (${nNotes})` : ''}</summary>${notes}${planNotesCard()}</details>
+ <div class="mlegend">${Object.entries(KIND).map(([k, [n, c]]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i class="lslot"></i>Choose a class</span><span>⛓ can slip N: it can move N terms later without delaying graduation · “no slack”: delaying it delays graduation</span></div>
  <p class="small mhint">Drag a class to another term, or click it to swap it or see details. Edit a term’s credits at its top right.</p>
  ${years.map((y, i) => `<div class="myear"><div class="cap">Year ${i + 1} · ${y.ay}</div><div class="mgridrow">${y.terms.map(card).join('')}</div></div>`).join('')}
  ${m.unplaced.length ? `<div class="card"><h2 class="h2">Not placed yet</h2><div class="chips" style="margin-top:8px">${m.unplaced.map(i => `<button class="chip bad" data-mid="${esc(i.id)}">${esc(itemTitle(i))}</button>`).join('')}</div></div>` : ''}
@@ -665,7 +670,16 @@ function mapAddModal(termKey) {
   document.querySelectorAll('[data-addterm]').forEach(b => b.onclick = () => mapAddModal(b.dataset.addterm));
   document.querySelectorAll('[data-holdterm]').forEach(b => b.onclick = () => holderModal(b.dataset.holdterm));
   const me = $('#mEvening'); if (me) me.onclick = () => eveningCheck();     // later terms: past patterns and projections (schedule.js)
-  const mw = $('#mWeek'); if (mw) mw.onclick = () => go(3, false, true);   // next term's weekly schedule (schedule.js)
+  const mw = $('#mWeek'); if (mw) mw.onclick = () => go(3, false, true);
+  // "show me": each click goes to the next class still to choose (open or suggested), top to bottom, then starts over
+  let nextOpen = 0;
+  document.querySelectorAll('[data-jumpopen]').forEach(b => b.onclick = () => {
+    const els = MAP.items.filter(i => MAP.placed.has(i.id) && ['open', 'suggested'].includes(slotState(i))).map(i => document.querySelector(`.mitem[data-mid="${CSS.escape(i.id)}"]`)).filter(Boolean)
+      .sort((a, b) => a.compareDocumentPosition(b) & 4 ? -1 : 1);
+    if (!els.length) return; const el = els[nextOpen++ % els.length];
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus({ preventScroll: true });
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  });   // next term's weekly schedule (schedule.js)
   $('#mSave').onclick = () => saveMapPrefs(false);
   document.querySelectorAll('[data-noteterm]').forEach(b => b.onclick = e => { e.stopPropagation(); termNoteModal(b.dataset.noteterm); });
   bindNoteFields($('#view .nplan'));
