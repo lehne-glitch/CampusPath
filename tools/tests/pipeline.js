@@ -201,6 +201,7 @@ const mk = (c, f, extra = {}) => new PoliteFetcher({ ...baseCfg.polite, userAgen
     check('with a capture time and the stale limit', !!d.schedule['202701'].seatsAt && d.seatStaleHours === 36);
     const txt = fs.readFileSync(path.join(tmp, 'data', 'psu-offerings.js'), 'utf8');
     check('raw counts still never reach the app data', !/"cap"|"enr"|"avail"|"wl"|"wcap"|seatsAvailable/.test(txt));
+    check('the file header says it has seat status, never counts (not "No seat counts")', /Seat status only \(open, filling up, waitlist, full\), never seat counts/.test(txt.split('\n')[0]) && !/No seat counts/.test(txt.split('\n')[0]), txt.split('\n')[0]);
     const snap = seats.readSnapshots(path.join(tmp, 'pipeline/state/seat-snapshots'), '202701');
     check('snapshots keep the raw counts for trends', snap.length === 4 && snap[0].cap === 25 && snap[0].enr === 10 && snap[0].f === 'Sam Rivera' && snap[0].days === 'MW' && !!snap[0].at);
     c.advance(864e5);

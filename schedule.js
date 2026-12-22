@@ -452,7 +452,7 @@ function wkRowsHTML(sol, r) {
     const alts = p.all.filter(x => x.key !== o.key);
     return `<div class="wkrow" style="--k:${wkColor(c)}"><div class="info"><div class="t">${esc(o.code)} — ${esc((course(o.code) || { t: '' }).t)} <span class="small">${c.cr} cr.</span></div>
       <div class="small">${o.secs.map(s => `${esc(s.type || 'Section')} · CRN ${esc(String(s.crn))} · ${esc(meetText(s))}${partTerm(s, r.term) ? ` (${esc(partTerm(s, r.term))})` : ''} · ${esc(s.meth || MODES[s.m] || '')} · ${esc((s.f || []).join(', ') || 'Instructor TBA')}`).join('<br>')}</div>
-      <div class="chips">${chip(c.label.length > 34 ? c.label.slice(0, 32) + '…' : c.label, 'violet')}${(o.seat !== 'unknown' ? seatChip(o.seat) : '')}${o.noTime ? chip('Time not posted', 'warn') : ''}${W.relax[o.code] ? chip('Can’t-do times relaxed', 'warn') : wkHard(o) ? chip('In your can’t-do times (you picked it)', 'warn') : ''}${o.meets.some(m => wkHits(m, 'p')) ? chip('In a “rather not” time', 'warn') : ''}</div></div>
+      <div class="chips">${chip(c.label.length > 34 ? c.label.slice(0, 32) + '…' : c.label, 'violet')}${o.seat !== 'unknown' ? seatChip(o.seat) : liveSeatsLink(o.secs[0] && o.secs[0].crn)}${o.noTime ? chip('Time not posted', 'warn') : ''}${W.relax[o.code] ? chip('Can’t-do times relaxed', 'warn') : wkHard(o) ? chip('In your can’t-do times (you picked it)', 'warn') : ''}${o.meets.some(m => wkHits(m, 'p')) ? chip('In a “rather not” time', 'warn') : ''}</div></div>
       <div class="wkctl"><label class="sr" for="wks-${esc(o.code.replace(/\W+/g, '-'))}">Section for ${esc(o.code)}</label><select class="ctl" id="wks-${esc(o.code.replace(/\W+/g, '-'))}" data-wksec="${esc(o.code)}"><option value="${esc(o.key)}">${esc(wkMeetsText(o))}</option>${alts.slice(0, 25).map(x => `<option value="${esc(x.key)}">${esc(wkMeetsText(x))}${wkHard(x) ? ' · in your can’t-do times' : ''}${x.seat === 'full' ? ' · full' : x.seat === 'wait' ? ' · waitlist' : ''}</option>`).join('')}</select>
       <button class="btn ${locked ? 'soft' : 'ghost'}" data-wklock="${esc(o.code)}" data-key="${esc(o.key)}" aria-pressed="${locked}">${locked ? ic('lock') + ' Locked' : 'Lock'}</button><button class="link" data-course="${esc(o.code)}">Every time ›</button></div></div>`;
   });
@@ -464,6 +464,11 @@ function wkCRNs(sol) { return sol.opts.filter(o => !o.skip).flatMap(o => o.secs.
 function weekChangesNote() {
   if (!W.changes.length) return '';
   return `<details class="wkchg"><summary>What changed (${W.changes.length}) to fit your class times</summary><ul>${W.changes.map(c => `<li>${esc(c.text)} <button class="link" data-wkundo="${c.id}">Undo</button></li>`).join('')}</ul></details>`;
+}
+// seat status (seats.js) is last night's copy: say how old it is, or that there's none recent for this term
+function wkSeatNote(term) {
+  const at = seatStatusAt(`${term.year}${TERM_CODE[term.season]}`), link = `<a class="seatlive" href="${campus().scheduleUrl}" target="_blank" rel="noopener">PSU’s class search ↗</a>`;
+  return `<div class="note" style="background:var(--warning-bg)"><span>${ic('alert')}</span><span>${at ? `<b>This isn’t live.</b> Seats as of ${esc(fmtAsOf(at))}; check ${link} before you register.` : `No recent seat data for ${esc(termName(term))}. Check ${link} for seats.`}</span></div>`;
 }
 function viewWeek() {
   const P = S.profile, r = wkBuild(), C = campus(), term = termName(r.term);
@@ -488,7 +493,7 @@ function viewWeek() {
      ${wkIcsNote()}
      <p class="small" style="margin:0">CampusPath doesn’t show buildings or rooms: PSU’s public class search doesn’t list them. Full and waitlisted sections are only used when nothing open fits. <b>Download my class schedule</b> saves a calendar file (.ics) for Weekview, Google Calendar or Apple Calendar.</p></div>`
     : r.pick.length || r.left.length ? `<div class="card"><h2 class="h2">No schedule fits yet</h2><p class="small" style="margin:0">Every class with section times runs into your can’t-do times. See the decisions above.</p></div>` : '';
-  return `<section class="wrap">${head}${tqTuneCard()}${gapNotes()}${staleNote()}${dataNote}${otherNote}${weekChangesNote()}${asks}
+  return `<section class="wrap">${head}${wkSeatNote(r.term)}${tqTuneCard()}${gapNotes()}${staleNote()}${dataNote}${otherNote}${weekChangesNote()}${asks}
    ${calCard || ''}
    ${tqFootNote(r)}
    <p class="disclaim">A schedule draft from PSU’s public Class Schedule snapshot. CampusPath can’t register you; do that in myPSU. Your DARS and advisor have the final word.</p></section>`;
