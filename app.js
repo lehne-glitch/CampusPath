@@ -1017,7 +1017,7 @@ function paintHeader() {
 function go(n, advising, week) {
   // never plan from a guess: next-term planning needs the term; the map also needs earned credits or standing
   // the Next term page: no questions first. It opens on schedules built from sensible defaults, with the
-  // “Fit it to your life” panel on top the first time (schedule.js)
+  // “Fit it to your life” panel open below them the first time (schedule.js)
   if (n === 3 && week && typeof TQ === 'object' && !TQ.done && S.profile && S.profile.nextTerm) { if (!TQ.a) TQ.a = tqDefaults(); TQ.a.work = workList(TQ.a); tqApply(TQ.a); TQ.done = true; TQ.tuneOpen = true; }
   if (n === 3 && !week) n = 4;                                                       // the standalone term planner is gone: each term opens from the map
   if (n >= 3 && !S.profile) n = 1;                                   // no DARS yet: only Import DARS and Settings open
