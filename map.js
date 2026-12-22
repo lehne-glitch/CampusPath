@@ -23,7 +23,7 @@ function loadMapPrefs() {
   Object.assign(M, M_BLANK()); offMemo.clear();
   try { const v = JSON.parse(localStorage.getItem(mapStoreKey()) || 'null'); if (v) Object.assign(M, v); } catch (e) { /* no saved map */ }
 }
-function saveMapPrefs(quiet) { try { localStorage.setItem(mapStoreKey(), JSON.stringify(M)); if (!quiet) toast('Graduation map saved in this browser'); } catch (e) { if (!quiet) toast('Couldn’t save in this browser — use Copy as text on the Advisor page'); } }
+function saveMapPrefs(quiet) { try { localStorage.setItem(mapStoreKey(), JSON.stringify(M)); if (!quiet) toast('Graduation map saved in this browser'); } catch (e) { if (!quiet) toast('Couldn’t save in this browser — download the PDF on the Advisor page'); } }
 /* The 4-year finish: Spring, four academic years after the student started. PSU's "catalog year" is typically the year a student
    began, so it's the starting point, and the student can correct it on the map. Unknown → no 4-year check (never a guess). */
 // PSU classes on the DARS from a term before the catalog year: the student may have started then (or took them in high school,

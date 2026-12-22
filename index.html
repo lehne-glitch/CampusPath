@@ -427,7 +427,6 @@ a.hcard:hover{text-decoration:none;border-color:var(--purple);background:var(--p
 .paper,.paper *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .paper a{color:#111}
 .paper h2{display:flex;align-items:center;gap:8px;border-bottom:1.5px solid #111}
-.pnum{display:inline-grid;place-content:center;width:22px;height:22px;background:#111;color:#fff;border-radius:6px;font:800 14px/1 "Open Sans",sans-serif;flex:none}
 .pkeys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}.pkeys div{border:1px solid #111;border-radius:6px;padding:6px 10px;display:flex;flex-direction:column}.pkeys span{font:600 11px/14px "Open Sans",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#444}.pkeys b{font:800 18px/22px "Open Sans",sans-serif;color:#111}
 .pfig{margin:4px 0 10px}.pgfx{display:block;width:100%;height:auto;overflow:visible}.pgfx text{font-family:"Open Sans",sans-serif;fill:#111}.pgfx .gnum{font-size:11px;font-weight:700}.pgfx .glab{font-size:11px}.pgfx .gsub{font-size:11px;fill:#444}.pgfx .gb{font-weight:700;fill:#111}
 .plegend{list-style:none;display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 0;padding:0;font-size:12px;color:#222}.plegend li{display:flex;align-items:center;gap:6px;margin:0}.plegend .ptot{color:#444}
@@ -435,7 +434,6 @@ a.hcard:hover{text-decoration:none;border-color:var(--purple);background:var(--p
 .pcrn{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;border:2px solid #111;border-radius:6px;padding:8px 12px;margin:6px 0 10px}.pcrn span{font:600 11px/15px "Open Sans",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#444}.pcrn b{font:800 18px/24px "Open Sans",sans-serif;letter-spacing:.02em;color:#111;flex:1}.pcrn span:last-child{text-transform:none;letter-spacing:0;font-size:12px}
 .paper table.psec{font-size:12px;margin-bottom:6px}.paper table.psec td{padding:4px 6px}
 .paper .pnote{background:#efefef;border-left-color:#333}.paper .ptag{border-color:#777;color:#222}
-.padv .plines i{display:block;height:28px;border-bottom:1px solid #888}
 @media (max-width:860px){.pkeys{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .paper{background:#fff;color:#1a1a1f;border-radius:12px;padding:36px 40px;max-width:880px;margin:0 auto;font:400 14px/19px "Open Sans",sans-serif}
 .paper h1,.paper .ptitle{margin:0;font:800 24px/30px "Open Sans",sans-serif;color:#111;border:0;padding:0}
@@ -458,18 +456,39 @@ a.hcard:hover{text-decoration:none;border-color:var(--purple);background:var(--p
 .popen td{color:#555;font-style:italic}
 .pfoot{border-top:1px solid #d6d6de;padding-top:10px;color:#333}.pfoot h2{border:0;padding:0}
 .printonly{display:none}
+/* the Advisor tab's print worksheet (notes.js advWorksheet): paper only, letter portrait, 11pt, black and white.
+   Every question, table row, decision and next-step line stays whole on a page; each heading stays with its first item */
+.worksheet{color:#111;font:400 11pt/1.4 "Open Sans",sans-serif}
+.worksheet h2{margin:0 0 2pt;font:800 18pt/1.2 "Open Sans",sans-serif}
+.worksheet h3{margin:14pt 0 6pt;font:700 12.5pt/1.3 "Open Sans",sans-serif;border-bottom:1.5px solid #111;padding-bottom:2pt;break-after:avoid;page-break-after:avoid}
+.worksheet p{margin:0 0 4pt}.wshead>p{color:#444}
+.worksheet table{width:100%;border-collapse:collapse;font-size:10pt}.worksheet thead{display:table-header-group}
+.worksheet th{text-align:left;font:600 8.5pt/1.3 "Open Sans",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#444;border-bottom:1px solid #111;padding:3pt 5pt}
+.worksheet td{vertical-align:top;border-bottom:1px solid #c4c4c4;padding:4pt 5pt}
+.worksheet .wsck{width:.9in;text-align:center}.worksheet .wscr{width:.45in;text-align:right}
+.wssub{display:block;color:#444;font-size:9pt;font-weight:400}
+.wsbox{display:inline-block;width:10pt;height:10pt;border:1.2px solid #111;margin-right:6pt;vertical-align:-1pt;flex:none}
+.wsline{display:flex;align-items:flex-end;gap:6pt}.wsline>i:not(.wsbox){flex:1;height:16pt;border-bottom:1px solid #888}
+.wslines i{display:block;height:20pt;border-bottom:1px solid #888}
+.wsfill{display:flex;gap:24pt;margin:8pt 0 0}.wshead>.wsfill{color:#111}.wsfill>span{flex:1}
+.wsglance{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6pt;margin:10pt 0 4pt}.wsglance div{border:1px solid #111;padding:4pt 8pt}
+.wsglance dt{font:600 8pt/1.3 "Open Sans",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#444}.wsglance dd{margin:0;font-weight:700}
+.wsq>p:first-child:not(.wsline),.wsdec>p:first-child{padding-left:16pt;text-indent:-16pt}.wsq .wssub{text-indent:0}
+.wsq,.wsdec{margin-bottom:8pt}.wsq .wslines,.wsdec .wsline{margin-left:16pt}.wschecks .wsline>i:not(.wsbox){height:22pt}
+.wsfoot{margin-top:14pt;border-top:1px solid #111;padding-top:6pt;font-size:9pt;color:#444}.wsfoot b{color:#111}
+.wskeep,.wswhole,.wsq,.wsdec,.wsglance,.wsfoot,.worksheet tr,.wschecks .wsline{break-inside:avoid;page-break-inside:avoid}
 @media (max-width:860px){.paper{padding:22px 18px}.pfacts{grid-template-columns:1fr}}
 @media print{
  @page{size:letter portrait;margin:0.6in}
- .paper .pterm table{font-size:10pt}.paper th:nth-child(2),.paper td:nth-child(2){width:1.6in}
  html,body{background:#fff !important;color:#000}
  body *{box-shadow:none !important}
  .glows,header.top,.noprint,.hbtn,.hpanel,#modalRoot,.toast,.stepper,.mprog,.sitefoot{display:none !important}
  .printonly{display:block}
  .app{display:block;min-height:0}
  .app,main,.wrap,.advwrap{padding:0 !important;margin:0 !important;max-width:none !important;background:#fff !important}
- .paper{border-radius:0;padding:0;max-width:none;font-size:11pt;line-height:1.4}
- .pblock h2{break-after:avoid;page-break-after:avoid}
+ /* the Advisor tab prints its meeting worksheet, not the screen page (the PDF is the complete record) */
+ .advwrap>:not(.worksheet){display:none !important}
+ .worksheet{display:block}
  .topbar{display:none !important}
 }
 /* ===== Line icons (icons.js): drawn in the text color around them ===== */
@@ -551,7 +570,6 @@ details[open]>summary::before{transform:rotate(45deg)}
 .advend{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
 .advend .acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .advsend>.note{margin:4px 0 0}
-@media screen{.paper .pnum,.paper .pempty,.paper .padv{display:none}}
 /* ===== Declutter + theme layer ===== */
 html,body{background:var(--surface-page);font-family:"Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 .glows{display:none}

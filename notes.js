@@ -11,7 +11,7 @@
 'use strict';
 const NOTES = {};                                     // key ('plan', 'term:Winter 2027', 'item:<map id>') → { text, about }
 const NOTE_MAX = 1000;
-const NOTE_HINT = 'Notes stay in this page only. They’re gone when you close or reload it, so print or copy them before you go.';
+const NOTE_HINT = 'Notes stay in this page only. They’re gone when you close or reload it, so download or print them before you go.';
 const NOTE_EXAMPLE = 'e.g. Ask whether HST 399 counts for the cluster.';
 const noteOf = k => (NOTES[k] ? NOTES[k].text : '');
 function noteSave(k, about, text) {
@@ -97,7 +97,7 @@ function advPaths() {
   const vs = s => { if (s.short || cur.short) return ''; const d = termsBetween(s.grad, cur.grad) || -termsBetween(cur.grad, s.grad); return d > 0 ? `, ${d} term${d > 1 ? 's' : ''} sooner` : d < 0 ? `, ${-d} term${d < -1 ? 's' : ''} later` : ', same time'; };
   const chosen = `${name(M.path)}: graduates ${when(cur)} · ${cur.terms} terms left · about ${cur.avg} credits a term, heaviest ${cur.heavy} · ${cur.summers ? `${cur.summers} summer${cur.summers > 1 ? 's' : ''}` : 'no summers'}`;
   const others = all.filter(s => s.p !== M.path).map(s => `${name(s.p)} would finish ${when(s)}${vs(s)} (about ${s.avg} cr./term${s.summers ? `, ${s.summers} summer${s.summers > 1 ? 's' : ''}` : ''})`).join('; ');
-  return { chosen, others: `Other paths: ${others}.` };
+  return { name: name(M.path), pace: `about ${cur.avg} credits a term, ${cur.summers ? `${cur.summers} summer${cur.summers > 1 ? 's' : ''}` : 'no summers'}`, chosen, others: `Other paths: ${others}.` };
 }
 function advSources() {
   const C = campus(), O = C.offerings && C.offerings(), D = C.degreeMaps && C.degreeMaps(), K = C.catalog && C.catalog();
@@ -120,13 +120,14 @@ function advRow(i, tagged = true) {
   const sub = i.holder ? '' : slotState(i) === 'open' ? slotNeed(i) : c ? c.t : (i.sub || '');
   return `<tr><td><b>${esc(name)}</b>${sub ? `<span class="psub">${esc(sub)}</span>` : ''}${note ? `<span class="pnote"><b>Note:</b> ${esc(note)}</span>` : ''}</td>${tagged ? `<td>${lab ? `<span class="ptag">${esc(lab)}</span>` : ''}</td>` : ''}<td class="pcr">${slotState(i) === 'open' ? '≈' : ''}${i.cr}</td></tr>`;
 }
-/* ---------- the Advisor tab: one page for the student and for the advisor ----------
-   Read top to bottom: At a glance → next term's registration → the graduation map → what to discuss → the advisor's
-   notes → where the data comes from. Every graphic uses only black, gray, white and stripes, so a black-and-white
-   printout keeps every difference (no color carries meaning). The same order is used by the PDF and "Copy as text". */
+/* ---------- the Advisor tab: three outputs, each with its own job, all read from advModel() ----------
+   Email: a short brief the advisor reads before the meeting. PDF: the complete record the student keeps and shares;
+   it follows the on-screen page (At a glance → next term → graduation map → to discuss → sources). Print: a worksheet
+   to work through in the meeting, with room to write. Every graphic and the worksheet use only black, gray, white and
+   stripes, so black-and-white ink keeps every difference (no color carries meaning). */
 const TSHORT = { Fall: 'Fa', Winter: 'Wi', Spring: 'Sp', Summer: 'Su' };
 const termShort = t => `${TSHORT[t.season] || t.season} ${String(t.year).slice(2)}`;
-// the last words of the page, the text copy and the PDF
+// the last words of the page, the PDF and the worksheet
 const ADV_FINAL = 'Made with CampusPath, a student-built planner. Your DARS and your advisor have the final word.';
 const ADV_ASK = () => `After your meeting, tell us if your advisor agreed: ${FEEDBACK.to}`;
 // the credit picture: earned, in progress or registered (both counted on the DARS), planned on this map, not planned yet
@@ -205,22 +206,22 @@ function viewAdvising() {
    <div class="card advsend noprint"><div><h1 style="margin:0">Send to your advisor</h1><p class="small" style="margin:6px 0 0">Everything your advisor needs on one page: where you stand, next term’s classes and CRNs, your graduation map, and your questions. Check it over below, then send it.</p></div>
     <div class="note" style="background:var(--warning-bg)"><span>${ic('alert')}</span><span>${NOTE_HINT}</span></div>
     <ol class="advsteps">
-     <li><b>Save it.</b><span class="acts"><button class="btn primary" id="advPdf">Download PDF (letter size)</button>${FRAMED ? '' : '<button class="btn soft" id="advPrint">Print</button>'}</span><span class="small">${FRAMED ? 'To print, open the PDF and print it from there.' : 'A letter-size PDF of everything below, to keep or attach.'}</span></li>
-     <li><b>Email it.</b><span class="acts"><label class="sr" for="advTo">Your advisor’s email</label><input class="sinput" id="advTo" type="email" autocomplete="off" placeholder="Your advisor’s email" ><button class="btn soft" id="advMail">Open an email</button></span><span class="small">Opens your own email app with a short message. Attach the PDF you saved. CampusPath doesn’t send or keep anything.</span></li>
-     <li><b>Or paste it.</b><span class="acts"><button class="btn soft" id="advCopy">Copy as text</button>${ics}</span><span class="small">Copy as text pastes into an advising portal or a message.${ics ? ' The class schedule file adds next term’s classes to your calendar.' : ''}</span></li>
+     <li><b>Email it.</b><span class="acts"><label class="sr" for="advTo">Your advisor’s email</label><input class="sinput" id="advTo" type="email" autocomplete="off" placeholder="Your advisor’s email" ><button class="btn soft" id="advMail">Open an email</button></span><span class="small">A short summary for your advisor to read before you meet. Attach the PDF from step 2.</span></li>
+     <li><b>Download it.</b><span class="acts"><button class="btn primary" id="advPdf">Download PDF (letter size)</button>${ics}</span><span class="small">A complete copy of your plan to keep and share.${ics ? ' The class schedule file adds next term’s classes to your calendar.' : ''}</span></li>
+     <li><b>Print it.</b><span class="acts">${FRAMED ? '' : '<button class="btn soft" id="advPrint">Print</button>'}</span><span class="small">${FRAMED ? 'Printing isn’t available in this view. To print, open the PDF from step 2 and print it from there.' : 'A worksheet for your meeting, with room to write answers and next steps.'}</span></li>
     </ol></div>
    ${planNotesCard()}
    ${wk && typeof wkIcsNote === 'function' && wkIcsNote() ? `<div class="noprint">${wkIcsNote()}</div>` : ''}
    <article class="paper" aria-label="Graduation plan for advising">
     <header class="phead"><h2 class="ptitle">Graduation plan · draft for advising</h2><p>Prepared by the student with CampusPath on ${fmtDate(new Date().toISOString())}. A draft to discuss, not an official plan.</p></header>
 
-    <section class="pblock"><h2><span class="pnum">1</span> At a glance</h2>
+    <section class="pblock"><h2>At a glance</h2>
      <dl class="pfacts">${advFacts().map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
      <div class="pkeys"><div><span>Projected graduation</span><b>${esc(gl.grad)}</b></div><div><span>Terms left</span><b>${gl.termsLeft}</b></div><div><span>Credits a term (average)</span><b>${gl.avg}</b></div><div><span>Questions for the advisor</span><b>${qs.length}</b></div></div>
      ${gl.known ? svgProgress(gl) : '<p class="psmall">Earned credits weren’t found in the DARS, so the credit bar is left out.</p>'}
      <p><b>Path:</b> ${esc(pl.chosen)}</p><p class="psmall">${esc(pl.others)}</p>${M.target ? `<p>I need to graduate by <b>${esc(M.target)}</b>${m.gradIdx > m.targetIdx ? ', and this path runs past it' : ', and this path meets it'}.</p>` : ''}${noteOf('plan') ? `<p class="pnote"><b>My note on the whole plan:</b> ${esc(noteOf('plan'))}</p>` : ''}</section>
 
-    <section class="pblock"><h2><span class="pnum">2</span> Next term: ${esc(tKey(next))} registration</h2>
+    <section class="pblock"><h2>Next term: ${esc(tKey(next))} registration</h2>
      ${wk ? `<p class="psmall">The sections I picked on CampusPath’s Next term page${wk.asOf ? `, class schedule as of ${esc(wk.asOf)}` : ''}. Seats change quickly: confirm in PSU’s Class Schedule before registering.</p>
      <div class="pcrn"><span>CRNs to register</span><b>${esc(wk.crns.join('  ·  '))}</b><span>${wk.credits} credits</span></div>
      ${svgWeek(wk.sol)}
@@ -229,72 +230,77 @@ function viewAdvising() {
      : `<p class="psmall">No class times picked for ${esc(tKey(next))} yet.<span class="noprint"> Open the <a href="#plan/current-term">Next term</a> tab to pick sections; they’ll show here with their CRNs.</span></p>`}
      ${nextHold.length ? `<p class="psmall"><b>Also this term (no class times):</b> ${nextHold.map(i => `${esc(holderType(i.holder.type).label)}: ${esc(i.holder.name)}, ${i.cr} credits`).join('; ')}</p>` : ''}</section>
 
-    <section class="pblock"><h2><span class="pnum">3</span> Graduation map, term by term</h2>
+    <section class="pblock"><h2>Graduation map, term by term</h2>
      ${svgTerms(m)}
      <p class="psmall">Projected graduation: <b>${tKey(m.terms[Math.max(0, m.gradIdx)])}</b>${m.unplaced.length ? `. ${m.unplaced.length} required class${m.unplaced.length > 1 ? 'es don’t' : ' doesn’t'} fit yet: ${esc(m.unplaced.map(itemTitle).join(', '))}` : ''}${m.minorLeft.length ? `. Minor classes that don’t fit yet: ${esc(m.minorLeft.map(itemTitle).join(', '))}` : ''}${m.dm.map ? `. The order follows PSU’s degree map: ${esc(m.dm.map.title)}` : ''}.</p>
      ${m.terms.slice(0, m.endIdx + 1).map(term).join('')}</section>
 
-    <section class="pblock"><h2><span class="pnum">4</span> To discuss</h2>
+    <section class="pblock"><h2>To discuss</h2>
      <h3>Questions for my advisor (${qs.length})</h3>${qs.length ? `<ol>${qs.map(q => `<li>${esc(q.q)} <span class="psub">About: ${esc(q.about)}</span></li>`).join('')}</ol>` : '<p class="psmall">No questions in my notes yet. Any note that ends in “?” or starts with words like Ask, Check or Confirm shows up here.</p>'}
      <h3>Classes still to choose (${oc.length})</h3>${oc.length ? `<ul>${oc.map(i => `<li><b>${esc(slotName(i))}</b> (${esc(slotNeed(i))}), ${tKey(m.terms[m.placed.get(i.id)])}, about ${i.cr} credits</li>`).join('')}</ul>` : '<p class="psmall">None. Every requirement has a class.</p>'}
-     <div${holders.length ? '' : ' class="pempty"'}><h3>Placeholders (${holders.length})</h3>${holders.length ? `<ul>${holders.map(i => `<li><b>${esc(holderType(i.holder.type).label)}:</b> ${esc(i.holder.name)}, ${tKey(m.terms[m.placed.get(i.id)])}, ${i.cr} credits${i.reqName ? ` · <b>Pending:</b> I’d like it to count toward ${esc(i.reqName)}; please confirm` : ''}</li>`).join('')}</ul>` : '<p class="psmall">None.</p>'}
-</div>
-     <div${claims.length ? '' : ' class="pempty"'}><h3>Pending claims (${claims.length})</h3>${claims.length ? `<p class="psmall">Things I said are done that my DARS doesn’t show yet. They’re left out of this plan.</p><ul>${claims.map(c => `<li><b>Pending:</b> ${esc(c.label)}</li>`).join('')}</ul>` : '<p class="psmall">None.</p>'}</div>
+     ${holders.length ? `<h3>Placeholders (${holders.length})</h3><ul>${holders.map(i => `<li><b>${esc(holderType(i.holder.type).label)}:</b> ${esc(i.holder.name)}, ${tKey(m.terms[m.placed.get(i.id)])}, ${i.cr} credits${i.reqName ? ` · <b>Pending:</b> I’d like it to count toward ${esc(i.reqName)}; please confirm` : ''}</li>`).join('')}</ul>` : ''}
+     ${claims.length ? `<h3>Pending claims (${claims.length})</h3><p class="psmall">Things I said are done that my DARS doesn’t show yet. They’re left out of this plan.</p><ul>${claims.map(c => `<li><b>Pending:</b> ${esc(c.label)}</li>`).join('')}</ul>` : ''}
      ${notes.some(n => n.gone) ? `<h3>Other notes</h3><p class="psmall">About things that aren’t on this map right now.</p><ul>${notes.filter(n => n.gone).map(n => `<li><b>${esc(n.about)}:</b> ${esc(n.text)}</li>`).join('')}</ul>` : ''}</section>
 
-    <section class="pblock padv"><h2><span class="pnum">5</span> Advisor’s notes</h2><p class="psmall">For the advisor to write on during the appointment.</p><div class="plines" aria-hidden="true">${'<i></i>'.repeat(7)}</div></section>
-
-    <footer class="pfoot"><h2>Where the data comes from</h2><ul>${advSources().map(s => `<li>${esc(s)}</li>`).join('')}</ul><p class="psmall printonly">${esc(ADV_ASK())}</p><p><b>${ADV_FINAL}</b></p></footer>
+    <footer class="pfoot"><h2>Where the data comes from</h2><ul>${advSources().map(s => `<li>${esc(s)}</li>`).join('')}</ul><p><b>${ADV_FINAL}</b></p></footer>
    </article>
-   <div class="card advsend advend noprint"><p class="small" style="margin:0"><b>Checked it over?</b> Save or copy it, then send it to your advisor.</p><span class="acts"><button class="btn primary" id="advPdf2">Download PDF (letter size)</button><button class="btn soft" id="advCopy2">Copy as text</button><button class="tlink" id="advToTop">Email it ↑</button></span></div>
+   ${advWorksheet(advModel())}
+   <div class="card advsend advend noprint"><p class="small" style="margin:0"><b>Checked it over?</b> Download the PDF to keep, then email your advisor.</p><span class="acts"><button class="btn primary" id="advPdf2">Download PDF (letter size)</button><button class="tlink" id="advToTop">Email it ↑</button></span></div>
    <div class="card advsend advend noprint" id="advAgree"><p class="small" style="margin:0"><b>Did your advisor agree?</b> After your meeting, tell us at ${esc(FEEDBACK.to)}. Each answer opens your own email app with just that answer.</p><span class="acts">${['Yes', 'Mostly', 'No'].map(a => `<a class="tlink" href="${esc(agreeHref(a))}">${a}</a>`).join('')}</span></div></section>`;
 }
-function advisingText() {
-  const P = S.profile, m = MAP || buildMap(), gl = advGlance(m), pl = advPaths(), notes = allNotes(m), qs = noteQuestions(notes), wk = advWeek(), L = [];
-  L.push('GRADUATION PLAN · DRAFT FOR ADVISING (CampusPath)', `Prepared by the student on ${fmtDate(new Date().toISOString())}. A draft to discuss, not an official plan.`, '');
-  L.push('1. AT A GLANCE'); advFacts().forEach(([k, v]) => L.push(`${k}: ${v}`));
-  L.push(`Projected graduation: ${gl.grad} · ${gl.termsLeft} terms left · about ${gl.avg} credits a term`);
-  if (gl.known) L.push(`Credits toward ${gl.total}: ${gl.earned} earned, ${gl.ip} in progress or registered, ${gl.planned} planned on this map${gl.left ? `, ${gl.left} not planned yet` : ''}`);
-  L.push(`Path: ${pl.chosen}`, pl.others); if (M.target) L.push(`I need to graduate by ${M.target}${m.gradIdx > m.targetIdx ? ' (this path runs past it)' : ' (this path meets it)'}.`);
-  if (noteOf('plan')) L.push(`My note on the whole plan: ${noteOf('plan')}`);
-  L.push('', `2. NEXT TERM: ${tKey(m.terms[0]).toUpperCase()} REGISTRATION`);
-  if (wk) { L.push(`CRNs to register: ${wk.crns.join(', ')} (${wk.credits} credits)${wk.asOf ? ` · class schedule as of ${wk.asOf}` : ''}`); wk.rows.forEach(x => L.push(`  - ${x.code} ${x.type} · CRN ${x.crn} · ${x.when} · ${x.fmt} · ${x.who}`)); if (wk.left.length) L.push(`  Not scheduled yet: ${wk.left.join(' ')}`); }
-  else L.push('No class times picked yet.');
-  L.push('', `3. GRADUATION MAP (projected graduation ${gl.grad}; ≈ means estimated credits)`);
-  if (m.dm.map) L.push(`Order follows PSU's degree map: ${m.dm.map.title}`);
-  m.terms.slice(0, m.endIdx + 1).forEach((t, k) => {
-    const list = m.items.filter(i => m.placed.get(i.id) === k), key = tKey(t), open = m.open[k], tn = noteOf('term:' + key);
-    if (!list.length && !open && !tn) return;
-    L.push('', `${key}${k === 0 ? ' (next term)' : ''}${k === Math.max(0, m.gradIdx) ? ' (graduation term)' : ''} · ${m.used[k] + open} credits${open ? ` (${open} open for electives)` : ''}`); if (tn) L.push(`  Note: ${tn}`);
-    list.forEach(i => { const lab = advLabel(i), note = i.holder ? i.holder.note : noteOf('item:' + i.id), c = i.code && course(i.code);
-      const name = i.holder ? `${holderType(i.holder.type).label}: ${i.holder.name}` : slotState(i) === 'open' ? `Choose a class: ${slotName(i)} (${slotNeed(i)})` : `${itemTitle(i)}${c ? ' — ' + c.t : i.sub ? ' — ' + i.sub : ''}`;
-      L.push(`  - ${name} (${slotState(i) === 'open' ? '≈' : ''}${i.cr} cr.)${lab ? `  [${lab}]` : ''}`); if (note) L.push(`      Note: ${note}`); });
-    if (open) L.push(`  - Open credits for electives (${open} cr.)`);
-  });
-  if (m.unplaced.length) L.push('', 'Not placed yet: ' + m.unplaced.map(itemTitle).join(', '));
-  if (m.minorLeft.length) L.push('', `Minor classes that don't fit yet: ${m.minorLeft.map(itemTitle).join(', ')}`);
-  const oc = m.items.filter(i => slotState(i) === 'open' && m.placed.has(i.id)), holders = m.items.filter(i => i.holder && m.placed.has(i.id)), claims = P.claims || [];
-  L.push('', '4. TO DISCUSS', 'Questions for my advisor:'); if (qs.length) qs.forEach((q, n) => L.push(`  ${n + 1}. ${q.q} (about: ${q.about})`)); else L.push('  None in my notes yet.');
-  L.push(`Classes still to choose: ${oc.length ? oc.map(i => `${slotName(i)} (${tKey(m.terms[m.placed.get(i.id)])})`).join('; ') : 'none'}`,
-    `Placeholders: ${holders.length ? holders.map(i => `${i.holder.name} (${tKey(m.terms[m.placed.get(i.id)])})${i.reqName ? ` [Pending: confirm it counts toward ${i.reqName}]` : ''}`).join('; ') : 'none'}`,
-    `Pending claims (I said done; not on my DARS yet): ${claims.length ? claims.map(c => c.label).join('; ') : 'none'}`);
-  if (notes.some(n => n.gone)) { L.push('Other notes:'); notes.filter(n => n.gone).forEach(n => L.push(`  - ${n.about}: ${n.text}`)); }
-  L.push('', 'WHERE THE DATA COMES FROM', ...advSources().map(s => '- ' + s), '', ADV_FINAL);
+/* ---------- Email: a brief the advisor reads before the meeting ----------
+   Plain text in the student's own email app; the student attaches the PDF. Nothing is sent by CampusPath.
+   Long lists are capped so the mailto link stays short enough for every email app. */
+const ADV_MAIL_MAX = 1800;
+const advClip = (s, n) => s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
+function advMailBody(D, nq) {
+  const g = D.glance, wk = D.week, qs = D.questions, more = n => n > 0 ? [`…and ${n} more in the attached PDF.`] : [], L = [];
+  L.push('Hi,', '', `Could we meet before ${D.nextName} registration to go over my graduation plan? The full plan is attached as a PDF. It’s a draft I made with CampusPath, not an official plan.`, '');
+  L.push(`Program: ${D.program}`, `Projected graduation: ${g.grad} (${g.termsLeft} term${g.termsLeft > 1 ? 's' : ''} left)`);
+  L.push(g.known ? `Credits: ${g.earned} earned${g.ip ? ` + ${g.ip} in progress` : ''} of ${g.total} needed (${Math.max(0, g.total - g.earned - g.ip)} to go)` : 'Credits: my DARS didn’t show my earned credits');
+  L.push(`Path: ${D.pathName} (${D.pace})`); if (D.deadline) L.push(D.deadline);
+  if (wk) { L.push('', `${wk.term} classes I plan to register for (${wk.credits} credits):`); wk.rows.forEach(x => L.push(`- ${x.code} ${x.type}: CRN ${x.crn}`)); }
+  if (qs.length) { L.push('', 'Questions I’d like to cover:'); qs.slice(0, nq).forEach((q, i) => L.push(`${i + 1}. ${advClip(q.q, 200)}`)); L.push(...(nq ? more(qs.length - nq) : [`All ${qs.length} are in the attached PDF.`])); }
+  if (D.confirm.length) { L.push('', 'Needs your confirmation:'); D.confirm.slice(0, 4).forEach(c => L.push(`- ${advClip(c, 160)}`)); L.push(...more(D.confirm.length - 4)); }
+  if (D.choices.length) L.push('', `Classes still to choose: ${D.choices.length} (listed in the PDF).`);
+  L.push('', 'Thank you!');
   return L.join('\n');
 }
-// a short email in the student's own email app; the PDF is attached by the student. Nothing is sent by CampusPath.
 function advMailHref(to) {
-  const P = S.profile, m = MAP || buildMap(), gl = advGlance(m), wk = advWeek(), qs = noteQuestions(allNotes(m));
-  const body = ['Hi,', '', 'I made a draft graduation plan with CampusPath and attached it as a PDF. Could we go over it at my next advising appointment?', '',
-    `Program: ${advFacts()[0][1]}`, `Projected graduation: ${gl.grad}`, ...(wk ? [`${wk.term} CRNs I plan to register for: ${wk.crns.join(', ')}`] : []),
-    ...(qs.length ? [`I listed ${qs.length} question${qs.length > 1 ? 's' : ''} in the plan.`] : []), '', 'Thank you!'].join('\n');
-  const addr = String(to || '').trim();
-  return mailHref(addr, 'My graduation plan (draft for advising)', body);
+  const D = advModel();
+  let n = Math.min(6, D.questions.length), body = advMailBody(D, n);
+  while (body.length > ADV_MAIL_MAX && n > 0) body = advMailBody(D, --n);   // fewer questions in the email, never a cut-off line
+  return mailHref(String(to || '').trim(), `Advising: my graduation plan (${D.nextName} registration)`, body);
 }
-async function copyAdvising() {
-  const text = advisingText();
-  try { await navigator.clipboard.writeText(text); toast('Copied. Paste it into an email or your advising notes'); }
-  catch (e) { openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px 'Open Sans',sans-serif">Copy as text</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="small" style="margin:0">Your browser didn’t allow copying here. Select the text below and copy it.</p><div class="form"><textarea readonly style="min-height:300px" aria-label="Plan as text">${esc(text)}</textarea></div>`); }
+/* ---------- Print: a worksheet for a 30-minute meeting ----------
+   Print-only (the screen shows the full page; the PDF is the complete record). Letter portrait, black and white,
+   with boxes to tick and lines to write on. Every question, row, decision and term stays whole on a page, and each
+   heading stays with its first item (index.html, .worksheet). */
+function advWorksheet(D) {
+  const g = D.glance, wk = D.week, box = '<i class="wsbox"></i>', lines = n => `<div class="wslines">${'<i></i>'.repeat(n)}</div>`;
+  const sec = (title, items, cls = '') => `<section class="wsblock${cls}"><div class="wskeep"><h3>${title}</h3>${items[0] || ''}</div>${items.slice(1).join('')}</section>`;
+  const qs = D.questions.length ? D.questions.map((q, i) => `<div class="wsq"><p>${box}<b>${i + 1}.</b> ${esc(q.q)}<span class="wssub">About: ${esc(q.about)}</span></p>${lines(2)}</div>`)
+    : [1, 2, 3].map(n => `<div class="wsq"><p class="wsline">${box}<b>${n}.</b><i></i></p>${lines(2)}</div>`);
+  const next = wk ? [`<p class="wssub">Sections picked on CampusPath${wk.asOf ? `, class schedule as of ${esc(wk.asOf)}` : ''} · ${wk.credits} credits. Tick each one once you’re registered.</p>
+     <table><thead><tr><th class="wsck">Registered</th><th>Class</th><th>CRN</th><th>Days and time</th></tr></thead><tbody>${wk.rows.map(x => `<tr><td class="wsck">${box}</td><td><b>${esc(x.code)}</b> ${esc(x.type)}</td><td>${esc(x.crn)}</td><td>${esc(x.when)}</td></tr>`).join('')}</tbody></table>`]
+    : [`<p>No class times picked for ${esc(D.nextName)} yet. Pick them with your advisor, or on CampusPath’s Next term page.</p>`];
+  if (wk && wk.left.length) next.push(`<p class="wssub"><b>Not scheduled yet:</b> ${esc(wk.left.join(' '))}</p>`);
+  if (D.nextHold.length) next.push(`<p class="wssub"><b>Also this term (no class times):</b> ${esc(D.nextHold.join('; '))}</p>`);
+  const decide = [...D.choices.map(c => `<b>Choose a class:</b> ${esc(c)}`), ...D.confirm.map(c => `<b>Confirm:</b> ${esc(c)}`)]
+    .map(t => `<div class="wsdec"><p>${box}${t}</p><p class="wsline">Decision:<i></i></p></div>`);
+  const map = `<table><thead><tr><th>Term</th><th>Classes</th><th class="wscr">Cr.</th></tr></thead><tbody>${D.terms.map(t => `<tr><td><b>${esc(t.key)}</b>${t.marks.length ? `<span class="wssub">${esc(t.marks.join(', '))}</span>` : ''}</td><td>${esc([...t.rows.map(r => r.short), ...(t.open ? [`${t.open} open credit${t.open > 1 ? 's' : ''}`] : [])].join(', '))}</td><td class="wscr">${t.credits}</td></tr>`).join('')}</tbody></table>`;
+  return `<article class="worksheet printonly" aria-label="Advising worksheet">
+   <header class="wshead"><h2>Advising worksheet</h2><p>${esc(D.program)} · ${esc(D.date)}</p><p class="wsfill"><span class="wsline">Advisor:<i></i></span><span class="wsline">Meeting date:<i></i></span></p></header>
+   <dl class="wsglance"><div><dt>Projected graduation</dt><dd>${esc(g.grad)}</dd></div><div><dt>Credits done / needed</dt><dd>${g.known ? `${g.earned}${g.ip ? ` + ${g.ip} in progress` : ''} / ${g.total}` : 'Not on the DARS'}</dd></div><div><dt>Terms left</dt><dd>${g.termsLeft}</dd></div><div><dt>Path</dt><dd>${esc(D.pathName)}<span class="wssub">${esc(D.pace)}</span></dd></div></dl>
+   ${D.deadline ? `<p class="wssub">${esc(D.deadline)}</p>` : ''}
+   ${sec('Questions to cover', qs)}
+   ${sec(`Next term: ${esc(D.nextName)} registration`, next)}
+   ${sec('Decisions to make', decide.length ? decide : ['<p class="wssub">Nothing to decide: every requirement has a class, and nothing is waiting for confirmation.</p>'])}
+   ${sec('Graduation map at a glance', ['<p class="wssub">Projected, term by term. The PDF has every class with its title, credits and notes.</p>' + map])}
+   ${sec('Next steps / to do', [`<div class="wschecks">${`<p class="wsline">${box}<i></i></p>`.repeat(5)}</div>`], ' wswhole')}
+   ${sec('Advisor’s notes', [lines(8)], ' wswhole')}
+   <footer class="wsfoot"><p>${esc(ADV_ASK())}</p><p><b>${ADV_FINAL}</b></p></footer>
+  </article>`;
 }
 /* ---------- the PDF: US Letter, built in the page (pdf.js) ----------
    The Claude artifact viewer runs pages in a sandbox that blocks the browser's print window and ordinary
@@ -305,19 +311,23 @@ let ADV_DL = null;                                         // the viewer's downl
 if (window.claude && typeof claude.use === 'function') claude.use('downloads').then(d => { ADV_DL = d; }).catch(() => {});
 const FRAMED = (() => { try { return self !== top; } catch (e) { return true; } })();
 function advModel() {
-  const P = S.profile, m = MAP || buildMap(), pl = advPaths(), notes = allNotes(m), g = Math.max(0, m.gradIdx);
+  const P = S.profile, m = MAP || buildMap(), pl = advPaths(), notes = allNotes(m), g = Math.max(0, m.gradIdx), facts = advFacts(), date = fmtDate(new Date().toISOString());
   const terms = m.terms.slice(0, m.endIdx + 1).map((t, k) => {
-    const list = m.items.filter(i => m.placed.get(i.id) === k), key = tKey(t), open = m.open[k];
-    return { name: `${key}${k === 0 ? ' · next term' : ''}${k === g ? ' · graduation term' : ''}`, credits: m.used[k] + open, open, note: noteOf('term:' + key), rows: list.map(i => {
+    const list = m.items.filter(i => m.placed.get(i.id) === k), key = tKey(t), open = m.open[k], marks = [...(k === 0 ? ['next term'] : []), ...(k === g ? ['graduation term'] : [])];
+    return { key, marks, name: [key, ...marks].join(' · '), credits: m.used[k] + open, open, note: noteOf('term:' + key), rows: list.map(i => {
       const c = i.code && course(i.code), so = slotState(i) === 'open';
       return { name: i.holder ? `${holderType(i.holder.type).label}: ${i.holder.name}` : so ? slotName(i) : itemTitle(i), sub: i.holder ? '' : so ? slotNeed(i) : c ? c.t : (i.sub || ''),
+        short: i.holder ? i.holder.name : so ? `Choose: ${slotName(i)}` : i.reg ? itemTitle(i) : i.code || itemTitle(i),   // the worksheet's one-line term: codes, comma-joined
         tag: advLabel(i), note: i.holder ? i.holder.note : noteOf('item:' + i.id), cr: (so ? '~' : '') + i.cr };
     }) };
   }).filter(t => t.rows.length || t.open || t.note);
   const oc = m.items.filter(i => slotState(i) === 'open' && m.placed.has(i.id)), holders = m.items.filter(i => i.holder && m.placed.has(i.id));
+  // what the advisor has to confirm: placeholders the student wants counted toward a requirement, and pending claims
+  const confirm = [...holders.filter(i => i.reqName).map(i => `${holderType(i.holder.type).label}: ${i.holder.name} (${tKey(m.terms[m.placed.get(i.id)])}) counts toward ${i.reqName}`),
+    ...(P.claims || []).map(c => `${c.label}: done, but not on my DARS yet`)];
   const lead = [`Projected graduation: ${tKey(m.terms[g])}.`, m.unplaced.length ? `Not placed yet: ${m.unplaced.map(itemTitle).join(', ')}.` : '', m.minorLeft.length ? `Minor classes that don't fit yet: ${m.minorLeft.map(itemTitle).join(', ')}.` : '', m.dm.map ? `The order follows PSU's degree map: ${m.dm.map.title}.` : ''].filter(Boolean).join(' ');
   const bars = [...Array(m.endIdx + 1).keys()].map(k => ({ label: termShort(m.terms[k]), used: m.used[k] || 0, open: m.open[k] || 0, next: k === 0, grad: k === g }));
-  return { made: `Prepared by the student with CampusPath on ${fmtDate(new Date().toISOString())}. A draft to discuss, not an official plan.`, facts: advFacts(), glance: advGlance(m), chosen: pl.chosen, others: pl.others,
+  return { date, made: `Prepared ${date} by the student with CampusPath. A draft to discuss with an advisor, not an official plan.`, facts, program: facts[0][1], glance: advGlance(m), pathName: pl.name, pace: pl.pace, chosen: pl.chosen, others: pl.others, confirm,
     deadline: M.target ? `I need to graduate by ${M.target}${m.gradIdx > m.targetIdx ? ', and this path runs past it' : ', and this path meets it'}.` : '', planNote: noteOf('plan'), lead, terms, bars, nextName: tKey(m.terms[0]),
     choices: oc.map(i => `${slotName(i)} (${slotNeed(i)}), ${tKey(m.terms[m.placed.get(i.id)])}, about ${i.cr} credits`),
     holders: holders.map(i => `${holderType(i.holder.type).label}: ${i.holder.name}, ${tKey(m.terms[m.placed.get(i.id)])}, ${i.cr} credits${i.reqName ? `. Pending: I'd like it to count toward ${i.reqName}; please confirm` : ''}`),
@@ -325,7 +335,7 @@ function advModel() {
     claims: (P.claims || []).map(c => `Pending: ${c.label}`), questions: noteQuestions(notes), other: notes.filter(n => n.gone), sources: advSources(), week: advWeek() };
 }
 function advPdf() {
-  const D = advModel(), doc = new PdfDoc('Graduation plan - draft for advising'), L = 54, W = PDF_LETTER.w - 2 * L, TOP = PDF_LETTER.h - 54, BOT = 60;
+  const D = advModel(), doc = new PdfDoc('Graduation plan'), L = 54, W = PDF_LETTER.w - 2 * L, TOP = PDF_LETTER.h - 54, BOT = 60;
   // black-and-white only: black, grays and stripes carry every difference
   const INK = [0.07, 0.07, 0.07], MUTED = [0.33, 0.33, 0.33], RULE = [0.75, 0.75, 0.75], NOTE_BG = [0.93, 0.93, 0.93], BAR = [0.2, 0.2, 0.2], WHITE = [1, 1, 1], DARK = [0.33, 0.33, 0.33], LIGHT = [0.77, 0.77, 0.77], GRID = [0.73, 0.73, 0.73];
   let y = 0; const page = () => { doc.addPage(); y = TOP; };
@@ -383,10 +393,9 @@ function advPdf() {
     const wrapped = cells.map((c, i) => pdfWrap(c, i === 0 && !head ? 'F2' : f, s, cols[i][1] - 6)), h = Math.max(...wrapped.map(w => w.length)) * s * 1.3 + 6;
     return { h, draw: y0 => { wrapped.forEach((ls, i) => ls.forEach((ln, j) => doc.text(L + cols[i][0] + 2, y0 - 3 - s - j * s * 1.3, ln, i === 0 && !head ? 'F2' : f, s, head ? MUTED : INK))); doc.line(L, y0 - h + 1, L + W, y0 - h + 1, head ? RULE : [0.86, 0.86, 0.86]); } }; };
   const CRNBOX = wk => ({ h: 34, draw: y0 => { box(L, y0 - 30, W, 28, INK, 1.4); T(L + 10, y0 - 13, 'CRNS TO REGISTER', 'F2', 7, MUTED); T(L + 10, y0 - 25, wk.crns.join('   '), 'F2', 11, INK); T(L + W - 10, y0 - 20, `${wk.credits} credits`, 'F1', 9, INK, 'right'); } });
-  const LINES = n => ({ h: n * 22 + 4, draw: y0 => { for (let i = 1; i <= n; i++) doc.line(L, y0 - i * 22, L + W, y0 - i * 22, [0.55, 0.55, 0.55], 0.6); } });
 
   page();
-  place(P('Graduation plan · draft for advising', { bold: true, size: 18, gap: 2 })); place(P(D.made, { size: 9.5, color: MUTED, gap: 10 }));
+  place(P('Graduation plan', { bold: true, size: 18, gap: 2 })); place(P(D.made, { size: 9.5, color: MUTED, gap: 10 }));
   // 1. At a glance
   place(H2('At a glance', 1));
   for (let i = 0; i < D.facts.length; i += 2) {      // facts in two columns
@@ -426,18 +435,15 @@ function advPdf() {
     place(GAP(8));
   });
   // 4. To discuss
+  // each heading moves to the next page with its first item, so no heading is left alone at the bottom of a page
   place(GAP(4));
-  section('To discuss', [H3(`Questions for my advisor (${D.questions.length})`)], 4);
-  (D.questions.length ? D.questions.map((q, i) => LI(`${q.q}  (About: ${q.about})`, `${i + 1}.`)) : [P('No questions in my notes yet.', { size: 9.5, color: MUTED })]).forEach(place);
-  place(H3(`Classes still to choose (${D.choices.length})`)); (D.choices.length ? D.choices.map(c => LI(c, '•')) : [P('None. Every requirement has a class.', { size: 9.5, color: MUTED })]).forEach(place);
-  place(H3(`Placeholders (${D.holders.length})`)); (D.holders.length ? D.holders.map(c => LI(c, '•')) : [P('None.', { size: 9.5, color: MUTED })]).forEach(place);
-  place(H3(`Pending claims (${D.claims.length})`));
-  if (D.claims.length) { place(P('Things I said are done that my DARS doesn’t show yet. They’re left out of this plan.', { size: 9.5, color: MUTED })); D.claims.forEach(c => place(LI(c, '•'))); } else place(P('None.', { size: 9.5, color: MUTED }));
-  if (D.other.length) { place(H3('Other notes')); D.other.forEach(n => place(LI(`${n.about}: ${n.text}`, '•'))); }
-  // 5. Advisor's notes
+  const sub = (head, items) => { group([...head, items[0]]); items.slice(1).forEach(place); }, none = t => [P(t, { size: 9.5, color: MUTED })];
+  sub([H2('To discuss', 4), H3(`Questions for my advisor (${D.questions.length})`)], D.questions.length ? D.questions.map((q, i) => LI(`${q.q}  (About: ${q.about})`, `${i + 1}.`)) : none('No questions in my notes yet.'));
+  sub([H3(`Classes still to choose (${D.choices.length})`)], D.choices.length ? D.choices.map(c => LI(c, '•')) : none('None. Every requirement has a class.'));
+  sub([H3(`Placeholders (${D.holders.length})`)], D.holders.length ? D.holders.map(c => LI(c, '•')) : none('None.'));
+  sub([H3(`Pending claims (${D.claims.length})`)], D.claims.length ? [...none('Things I said are done that my DARS doesn’t show yet. They’re left out of this plan.'), ...D.claims.map(c => LI(c, '•'))] : none('None.'));
+  if (D.other.length) sub([H3('Other notes')], D.other.map(n => LI(`${n.about}: ${n.text}`, '•')));
   place(GAP(8));
-  group([H2('Advisor’s notes', 5), P('For the advisor to write on during the appointment.', { size: 9, color: MUTED, gap: 2 }), LINES(7)]);
-  place(GAP(6));
   section('Where the data comes from', [...D.sources.map(s => LI(s, '•')), P(ADV_ASK(), { size: 8.5, color: MUTED, gap: 4 }), P(ADV_FINAL, { bold: true, gap: 0 })]);
   // footer on every page
   const n = doc.pages.length;
@@ -459,18 +465,17 @@ async function saveFile(name, data, type, msg) {
   } catch (e) { toast(`Couldn’t save ${msg.what} here. ${msg.instead}`); return false; }
 }
 async function saveAdvisingPdf() {
-  let bytes; try { bytes = advPdf(); } catch (e) { toast('Couldn’t make the PDF. Use Copy as text instead.'); return; }
-  const d = new Date(), name = `CampusPath plan for advising ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.pdf`;   // the student's own date, not UTC
-  await saveFile(name, bytes, 'application/pdf', { what: 'the PDF', saved: 'PDF saved. Open it to print', instead: 'Use Copy as text instead' });
+  const instead = FRAMED ? 'Open CampusPath in its own browser tab to save it.' : 'Try Print instead.';   // the print window doesn’t open in a framed view
+  let bytes; try { bytes = advPdf(); } catch (e) { toast('Couldn’t make the PDF. ' + instead); return; }
+  const d = new Date(), name = `CampusPath graduation plan ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.pdf`;   // the student's own date, not UTC
+  await saveFile(name, bytes, 'application/pdf', { what: 'the PDF', saved: 'PDF saved. Attach it to your email to your advisor', instead });
 }
 function bindAdvising() {
   const pn = $('#view .nplan'); if (pn) { bindNoteFields(pn); const t = pn.querySelector('textarea'); t.onchange = () => render(); }   // the summary below picks up the note when you leave the box
   $('#advPdf').onclick = saveAdvisingPdf;
   const p2 = $('#advPdf2'); if (p2) p2.onclick = saveAdvisingPdf;
-  const c2 = $('#advCopy2'); if (c2) c2.onclick = copyAdvising;
   const up = $('#advToTop'); if (up) up.onclick = () => { scrollTo({ top: 0, behavior: 'smooth' }); const to = $('#advTo'); if (to) to.focus({ preventScroll: true }); };
   const pr = $('#advPrint'); if (pr) pr.onclick = () => print();
-  $('#advCopy').onclick = copyAdvising;
   const ml = $('#advMail'); if (ml) ml.onclick = () => { const to = $('#advTo').value.trim(); if (to && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { toast('That email address doesn’t look right'); return; } location.href = advMailHref(to); };
   const ics = $('#advIcs'); if (ics && typeof saveWeekIcs === 'function') ics.onclick = saveWeekIcs;
 }
