@@ -653,5 +653,35 @@ console.log('Finding your way: Current term and Explore majors (sample DARS)');
   run('scrollTo = () => {}; X.on = false; Object.assign(M, M_BLANK())');
 }
 
+console.log('Design rules: one typeface, a type scale, three corner sizes, five breakpoints, line icons');
+{ const run = js => vm.runInContext(js, t.__ctx);
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const code = fs.readdirSync(ROOT).filter(n => n.endsWith('.js')).map(n => [n, fs.readFileSync(path.join(ROOT, n), 'utf8')]);
+  const all = [['index.html', html], ...code];
+  const where = (re, keep = () => true) => all.flatMap(([n, src]) => [...src.matchAll(re)].filter(keep).map(m => n + ': ' + m[0])).slice(0, 6).join(' | ');
+  check('one typeface: no Inter anywhere, and only Open Sans is loaded', !where(/\bInter\b(?=[,"'; ])/g) && /family=Open\+Sans/.test(html) && !/family=Inter/.test(html), where(/\bInter\b(?=[,"'; ])/g));
+  const SIZES = [11, 12, 14, 16, 18, 20, 24, 30, 36, 48];
+  check('every font size is on the type scale (11 12 14 16 18 20 24 30 36 48)', !where(/font(?:-size)?:(?:\d{3} )?([\d.]+)px/g, m => !SIZES.includes(+m[1])), where(/font(?:-size)?:(?:\d{3} )?([\d.]+)px/g, m => !SIZES.includes(+m[1])));
+  const radOff = m => m[1].split(/\s+/).some(v => !/^(0|3px|6px|12px|999px|50%)$/.test(v));
+  check('corners use 3 px (tiny marks), 6 px, 12 px or a pill', !where(/border-radius:([^;}"]+)/g, radOff), where(/border-radius:([^;}"]+)/g, radOff));
+  const bpOff = m => ![420, 600, 860, 1100, 1300].includes(+m[1]);
+  check('layouts change at five widths: 420, 600, 860, 1100, 1300', !where(/@media \((?:max|min)-width:(\d+)px\)/g, bpOff), where(/@media \((?:max|min)-width:(\d+)px\)/g, bpOff));
+  const emoji = /(?![↗↔©])\p{Extended_Pictographic}/gu;
+  check('no emoji as icons: notes, badges and buttons use the line icons', !where(emoji), where(emoji));
+  check('line icons are drawn in the current text color, hidden from screen readers', /class="ic"[^>]*aria-hidden="true"/.test(run('typeof ic === "function" ? ic("clock") : ""')));
+  // the first screen: trying the sample is a real button beside Continue, and its message shows above Continue
+  run('Object.assign(M, M_BLANK()); S.profile = null; S.raw = ""; S.step = 1; S.pasteTab = "paste"; X.on = false');
+  const up = run('viewUpload()');
+  check('“Try a sample DARS” is a button next to Continue', /<div class="row[^"]*"[^>]*><button class="btn soft" id="sample">Try a sample DARS<\/button>[\s\S]{0,80}id="analyze"/.test(up), (up.match(/[\s\S]{0,80}id="analyze"[\s\S]{0,40}/) || [''])[0]);
+  check('the sample message appears above Continue, not below it', up.indexOf('id="msg"') > -1 && up.indexOf('id="msg"') < up.indexOf('id="analyze"'));
+  const ph = (up.match(/placeholder="([^"]*)"/) || [, ''])[1];
+  check('the paste box placeholder is one short instruction, so the box reads as empty', ph.length > 0 && ph.length <= 100 && !/\n/.test(ph), JSON.stringify(ph));
+  // Advisor: three numbered rows, each a label, its buttons and one line of help
+  analyze(t, t.SAMPLE); run('buildMap()');
+  const adv = run('viewAdvising()'), rows = (adv.match(/<ol class="advsteps">([\s\S]*?)<\/ol>/) || [, ''])[1].split('<li').slice(1);
+  check('Advisor’s send box: three rows, each with a label, actions and one line of help', rows.length === 3 && rows.every(r => /<b>[^<]+<\/b>/.test(r) && /class="acts"/.test(r) && (r.match(/class="small"/g) || []).length === 1), rows.map(r => (r.match(/class="small"/g) || []).length).join());
+  run('Object.assign(M, M_BLANK())');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
