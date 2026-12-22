@@ -55,7 +55,7 @@ module.exports = {
   // Uses only the seat fields already in the class-search rows the nightly sections job reads: no extra requests.
   // Off: seat fields are dropped as soon as they're read; nothing is stored or shown.
   seats: {
-    SEAT_DATA_ENABLED: true,   // TEMPORARY (Dec 13, 2026): on so the Dec 14 2:15 am run collects seat data for the user's design work. Don't publish data/psu-offerings.js while on; set back to false when they're done.
+    SEAT_DATA_ENABLED: true,   // on (decision E5): the nightly run keeps coarse seat status, and the nightly publish step (publish, below) puts data/psu-offerings.js on the live site. Don't commit it by hand.
     // shown status: 'open' | 'filling' (≤ fillingPct of capacity OR ≤ fillingSeats left) | 'full' (0 seats, no waitlist) | 'wait' (0 seats, waitlist open or in use)
     status: { fillingPct: 0.20, fillingSeats: 5 },
     staleHours: 36,                              // the app hides statuses older than this and shows only the live-seats link
@@ -97,6 +97,18 @@ module.exports = {
   degreeMaps: { root: 'https://www.pdx.edu', listing: '/export-academic-program-listings/2021' },
   // Students check seats here themselves; CampusPath doesn't fetch seat counts.
   liveClassSearch: 'https://app.banner.pdx.edu/StudentRegistrationSsb/ssb/term/termSelection?mode=search',
+
+  // ---------- publishing the nightly data (decision E9) ----------
+  // After a run where every job succeeded and `node tools/tests/pipeline.js` passes, pipeline/publish.js commits ONLY these
+  // files, by path (your other edits, staged or not, stay out), and pushes them to remote/branch for the live site.
+  // It needs a saved GitHub sign-in on this PC. It pushes nothing when the repo has another branch checked out, or when
+  // branch differs from the remote in any other file. A failed push is logged and tried again the next night.
+  publish: {
+    enabled: true,
+    paths: ['data/psu-offerings.js', 'data/psu-updated.js'],
+    remote: 'origin',
+    branch: 'main',
+  },
 
   // ---------- where things go ----------
   adapter: 'psu-scraper',                        // pipeline/adapters/<name>.js; swap for an official PSU feed later

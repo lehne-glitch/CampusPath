@@ -148,10 +148,11 @@ const mk = (c, f, extra = {}) => new PoliteFetcher({ ...baseCfg.polite, userAgen
     const r = await jobs[job]({ cfg, adapter, store, log: m => logs.push(m), now: new Date(c.now()).toISOString() });
     return { r, store, http };
   };
-  console.log('sections job (seat data OFF, the default)');
-  check('SEAT_DATA_ENABLED is off by default', baseCfg.seats.SEAT_DATA_ENABLED === false);
+  // seat data OFF in a copy of the config: the live config has it on (decision E5), and the nightly publish runs these tests
+  const off = { ...baseCfg, seats: { ...baseCfg.seats, SEAT_DATA_ENABLED: false } };
+  console.log('sections job (seat data OFF)');
   {
-    const c = clock(), f = banner(c), { r, store, http } = await run(baseCfg, c, f, 'sections');
+    const c = clock(), f = banner(c), { r, store, http } = await run(off, c, f, 'sections');
     const d = store.readData('psu-offerings.js', 'CAMPUSPATH_OFFERINGS'), w = d.schedule['202701'];
     check('pulls only the current and next term', Object.keys(d.schedule).sort().join() === '202604,202701', Object.keys(d.schedule).join());
     check('sections with days, times, dates, format and instructor', JSON.stringify(w.courses['WR 121Z'].x[0]) === JSON.stringify({ crn: '50001', type: 'Lecture', meth: 'In-Person Meeting', m: 'P', days: 'MW', b: '1000', e: '1150', sd: '2027-01-04', ed: '2027-03-14', hpw: 4, f: ['Sam Rivera'], cr: 4 }), JSON.stringify(w.courses['WR 121Z'].x[0]));
@@ -165,7 +166,7 @@ const mk = (c, f, extra = {}) => new PoliteFetcher({ ...baseCfg.polite, userAgen
     // second night: a section changes time, one is added, one removed → logged
     ROWS['202701'] = ROWS['202701'].filter(x => x.courseReferenceNumber !== '50002').concat(row('50007', 'WR', '121Z', [25, 0, 10, 0]));
     ROWS['202701'][0].meetingsFaculty[0].meetingTime.beginTime = '1200';
-    const r2 = (await run(baseCfg, c, banner(c), 'sections')).r.changes['Winter 2027'];
+    const r2 = (await run(off, c, banner(c), 'sections')).r.changes['Winter 2027'];
     check('the diff logs added, removed and changed sections', r2.sectionsAdded.includes('WR 121Z 50007') && r2.sectionsRemoved.includes('WR 121Z 50002') && r2.sectionsChanged.some(x => x.section === 'WR 121Z 50001' && x.fields.includes('b')), JSON.stringify(r2));
   }
   console.log('restrictions and projections');
@@ -322,6 +323,96 @@ const mk = (c, f, extra = {}) => new PoliteFetcher({ ...baseCfg.polite, userAgen
     check('robots.txt 403 → skipped, then retried 60 minutes later and the job runs', ok.code === 0 && ok.robots === 2 && ok.waited >= 3600e3 && ok.logs.some(l => /Trying app\.banner\.pdx\.edu again/.test(l)), JSON.stringify({ code: ok.code, robots: ok.robots, waited: ok.waited, logs: ok.logs.slice(0, 4) }));
     const late = await attempt('2026-12-09T11:30:00Z');                         // 3:30 am: an hour later is past 4 am
     check('no retry after the off-peak window: it waits for tomorrow night', late.code === 1 && late.robots === 1 && late.logs.some(l => /tomorrow night/.test(l)));
+  }
+
+  console.log('nightly publish (a fake git: no network, nothing really pushed)');
+  {
+    const OFF = 'data/psu-offerings.js', UPD = 'data/psu-updated.js';
+    // a small model of a git repo: files edited on disk, files staged, local commits not pushed yet, and the remote's commits
+    const fakeGit = ({ branch = 'main', edited = [], staged = [], unpushed = [], pushFails = 0 } = {}) => {
+      const g = { edited: new Set(edited), staged: new Set(staged), local: unpushed.map(f => [f]), remote: [], calls: [], pushFails };
+      const changed = p => g.edited.has(p) || g.staged.has(p);
+      g.run = args => {
+        g.calls.push(args[0]);
+        const paths = args.includes('--') ? args.slice(args.indexOf('--') + 1) : null;
+        if (args[0] === 'rev-parse') return { code: 0, out: branch + '\n' };
+        if (args[0] === 'status') return { code: 0, out: (paths || [...g.edited, ...g.staged]).filter(changed).map(p => ' M ' + p).join('\n') };
+        if (args[0] === 'commit') {   // with paths: only those, as on disk; without: whatever is staged (plus all edits with -a)
+          const files = paths ? paths.filter(changed) : [...g.staged, ...(args.includes('-a') ? g.edited : [])];
+          if (!files.length) return { code: 1, out: 'nothing to commit' };
+          files.forEach(p => { g.edited.delete(p); g.staged.delete(p); }); g.local.push(files); return { code: 0, out: '' };
+        }
+        if (args[0] === 'diff') return { code: 0, out: [...new Set(g.local.flat())].join('\n') };
+        if (args[0] === 'push') {
+          if (g.pushFails > 0) { g.pushFails--; return { code: 128, out: `fatal: unable to access 'https://someone:ghp_SECRET123@github.com/x/y.git/': ${process.env.CAMPUSPATH_CONTACT} denied` }; }
+          g.remote.push(...g.local); g.local = []; return { code: 0, out: '' };
+        }
+        return { code: 1, out: 'fake git: no ' + args[0] };
+      };
+      g.pushed = () => g.remote.flat();
+      return g;
+    };
+    const { publish } = require(ROOT + '/pipeline/publish');
+    const pub = (g, { tests = () => true, cfg = baseCfg } = {}) => { const logs = []; let r, threw = null; try { r = publish({ cfg, root: tmp, log: m => logs.push(m), git: g.run, tests }); } catch (e) { threw = e; } return { r, logs, threw }; };
+    check('config: publish is on, for exactly the two data files, to origin main', baseCfg.publish.enabled === true && baseCfg.publish.paths.join() === `${OFF},${UPD}` && baseCfg.publish.remote === 'origin' && baseCfg.publish.branch === 'main');
+
+    // the whole nightly run, through run.js main(), with the real publish step on a fake git
+    process.env.CAMPUSPATH_CONTACT = process.env.CAMPUSPATH_CONTACT || 'test@example.invalid';
+    const night = async (start, g, { adapter, tests } = {}) => {
+      fs.rmSync(path.join(tmp, 'pipeline'), { recursive: true, force: true });
+      const c = clock(Date.parse(start)), http = mk(c, banner(c)), logs = []; let calls = 0, requestsAtPublish = null;
+      const ad = adapter || psuScraper(baseCfg, { http, log: () => {}, today: () => new Date('2026-12-08T10:00:00Z') });
+      const code = await main(['--job', 'sections'], { root: tmp, now: () => new Date(c.now()), sleep: c.sleep, log: m => logs.push(m), http, adapter: ad,
+        publish: o => { calls++; requestsAtPublish = http.stats.requests; return publish({ ...o, git: g.run, tests: tests || (() => true) }); } });
+      const rf = path.join(tmp, 'pipeline', 'state', 'runs.json'), runs = fs.existsSync(rf) ? JSON.parse(fs.readFileSync(rf, 'utf8')) : {};
+      return { code, logs, calls, runs, extraRequests: requestsAtPublish === null ? null : http.stats.requests - requestsAtPublish };
+    };
+    {
+      const g = fakeGit({ edited: [OFF, UPD] }), n = await night('2026-12-09T10:15:00Z', g);
+      check('a good night publishes: the two data files reach the remote, logged in runs.json', n.code === 0 && n.calls === 1 && g.pushed().sort().join() === `${OFF},${UPD}` && n.runs.publish.outcome === 'pushed', JSON.stringify({ code: n.code, pushed: g.pushed(), p: n.runs.publish }));
+      check('publishing makes no PSU requests', n.extraRequests === 0, String(n.extraRequests));
+    }
+    {
+      const broken = { name: 'broken', getTerms: async () => { throw new Error('PSU is down'); } };
+      const g = fakeGit({ edited: [OFF, UPD] }), n = await night('2026-12-09T10:15:00Z', g, { adapter: broken });
+      check('(1) a failed run commits and pushes nothing', n.code === 1 && n.calls === 0 && g.calls.length === 0 && g.edited.has(OFF), JSON.stringify({ code: n.code, git: g.calls }));
+    }
+    {
+      const g = fakeGit({ edited: [OFF, UPD] }), n = await night('2026-12-09T10:15:00Z', g, { tests: () => false });
+      check('(2) failing pipeline tests: nothing committed or pushed, the run still ends normally', n.code === 0 && !g.calls.includes('commit') && !g.calls.includes('push') && g.local.length === 0 && n.runs.publish.outcome === 'skipped', JSON.stringify({ git: g.calls, p: n.runs.publish }));
+    }
+    {
+      const g = fakeGit({ edited: [OFF, 'app.js'], staged: ['notes.js', 'pipeline/config.js'] }), { r } = pub(g);
+      check('(3) only the data files are committed and pushed, even with other files edited and staged', r.outcome === 'pushed' && g.pushed().join() === OFF, JSON.stringify({ r, pushed: g.pushed() }));
+      check('…and your own edits stay where they were (edited stays edited, staged stays staged)', g.edited.has('app.js') && g.staged.has('notes.js') && g.staged.has('pipeline/config.js'));
+      const mine = fakeGit({ unpushed: ['app.js'], edited: [OFF] }), m = pub(mine);
+      check('main with your own unpushed commit → nothing pushed (that push would carry your files)', m.r.outcome === 'skipped' && !mine.calls.includes('push') && mine.remote.length === 0, JSON.stringify(m.r));
+      const side = fakeGit({ branch: 'my-feature', edited: [OFF] }), s = pub(side);
+      check('another branch checked out → nothing committed or pushed', s.r.outcome === 'skipped' && !side.calls.includes('commit') && !side.calls.includes('push'), JSON.stringify(s.r));
+    }
+    {
+      const g = fakeGit(), { r } = pub(g);
+      check('(4) the data files unchanged → no empty commit, no push', r.outcome === 'nothing' && !g.calls.includes('commit') && !g.calls.includes('push'), JSON.stringify({ r, git: g.calls }));
+    }
+    {
+      const g = fakeGit({ edited: [OFF, UPD], pushFails: 1 });
+      const n1 = await night('2026-12-09T10:15:00Z', g);
+      const said = n1.logs.join('\n') + JSON.stringify(n1.runs);
+      check('(5) a failed push is logged and the run still ends normally', n1.code === 0 && n1.runs.publish.outcome === 'failed' && /push/.test(n1.runs.publish.why) && g.remote.length === 0 && g.local.length === 1, JSON.stringify(n1.runs.publish));
+      check('…without printing the token or the contact address', !said.includes('ghp_SECRET123') && !said.includes(process.env.CAMPUSPATH_CONTACT), said.slice(0, 300));
+      const n2 = await night('2026-12-10T10:15:00Z', g);   // next night, nothing new from PSU: last night's commit goes out
+      check('…and the next night pushes the commit left behind', n2.runs.publish.outcome === 'pushed' && g.pushed().sort().join() === `${OFF},${UPD}` && g.local.length === 0, JSON.stringify(n2.runs.publish));
+      const pushes = g.calls.filter(c => c === 'push').length, n3 = await night('2026-12-11T10:15:00Z', g);
+      check('…and a third night has nothing to do (no new commit, no push)', n3.runs.publish.outcome === 'nothing' && g.calls.filter(c => c === 'push').length === pushes && g.remote.length === 1, JSON.stringify(n3.runs.publish));
+      const n4 = await night('2026-12-12T10:15:00Z', fakeGit({ edited: [OFF] }), { tests: () => { throw new Error('boom'); } });
+      check('a publish step that throws is logged, not thrown out of the run', n4.code === 0 && n4.runs.publish.outcome === 'failed', JSON.stringify(n4.runs.publish));
+    }
+    {
+      const g = fakeGit({ edited: [OFF, UPD] }), n = await night('2026-12-09T21:00:00Z', g);   // 1 pm Pacific
+      check('(6) outside the 2–4 am window the run does nothing, so nothing is published', n.code === 0 && n.calls === 0 && g.calls.length === 0 && n.logs.length === 0);
+    }
+    const offCfg = { ...baseCfg, publish: { ...baseCfg.publish, enabled: false } }, g = fakeGit({ edited: [OFF] });
+    check('publish.enabled false → git is never called', pub(g, { cfg: offCfg }).r.outcome === 'off' && g.calls.length === 0);
   }
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`\n${pass} passed, ${fail} failed`);
