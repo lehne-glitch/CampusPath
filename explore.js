@@ -15,7 +15,7 @@ function exploreShow(title) {
   const back = !title && X.from; X.on = true; X.title = title; render();
   if (!back) { scrollTo(0, 0); return; }
   scrollTo(0, back.y); X.from = null;
-  const b = document.querySelector(`[data-xopen="${back.title.replace(/["\\]/g, '\\function openExplore() {')}"]`); if (b && b.focus) b.focus({ preventScroll: true });
+  const b = document.querySelector(`[data-xopen="${back.title.replace(/["\\]/g, '\\$&')}"]`); if (b && b.focus) b.focus({ preventScroll: true });
 }
 function openExplore() { X.on = true; X.title = null; render(); scrollTo(0, 0); }
 function closeExplore() { X.on = false; X.title = null; render(); scrollTo(0, 0); }
