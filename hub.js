@@ -23,7 +23,6 @@ const HUB_LANES = [
   ] },
   { id: 'choosing', title: 'I’m choosing what to study', cards: [
     { id: 'explore-majors', title: 'Explore majors', desc: 'PSU’s official four-year plans for each major. No DARS needed.', target: '#explore-majors', status: 'live' },
-    { id: 'interests', title: 'Find majors that fit my interests', desc: 'Coming soon: a few questions that point you to PSU majors worth a look.', target: '#interests', status: 'coming-soon' },
     // the minors browser ranks minors against the student's DARS (minors.js compareMinors), so it can't open without one yet
     { id: 'minors', title: 'Browse minors and certificates', desc: 'Coming soon: browse PSU minors and certificates without a DARS.', target: '#minors', status: 'coming-soon' },
   ] },

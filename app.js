@@ -1005,7 +1005,7 @@ const inFlow = () => !S.hub && !(typeof X === 'object' && X.on) && !(typeof G ==
 function paintGlows() { $('#glows').innerHTML = GLOWS[inFlow() ? S.step : 1].map(([f, x, y, w, h]) => `<img src="assets/${f}.svg" width="${w}" height="${h}" alt="" style="left:calc(50% + ${x}px);top:${y}px">`).join(''); }
 // the tabs: Explore majors · Graduation Map · Current term · Advisor, with Settings on its own in the top-right corner
 // (#navSet). Import DARS is the homepage (the logo),
-// not a tab. The map, Current term and Advisor open once a DARS is loaded; Explore majors (and later the interest quiz) needs none
+// not a tab. The map, Current term and Advisor open once a DARS is loaded; Explore majors (with its interest quiz) needs none
 // (Current term comes after the map: move classes between terms first, then plan next term’s sections); Settings always opens, to load a saved plan
 function paintHeader() {
   const nav = $('#nav'); if (!nav) return;
