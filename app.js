@@ -1238,7 +1238,7 @@ function viewReview() {
     <div class="stats">
      <div class="stat"><b style="color:${upper >= upperReq ? 'var(--success)' : 'var(--text)'}">${upper} / ${upperReq}</b><span>Upper-division credits</span></div>
      <div class="stat"><b style="color:${P.gpa == null ? 'var(--muted)' : P.gpa >= minG ? 'var(--success)' : 'var(--danger)'}">${P.gpa != null ? P.gpa.toFixed(2) : '—'}</b><span>GPA · ${minG} minimum${typeof GPA_ON !== 'undefined' && GPA_ON ? ' · <a href="#gpa">GPA calculator →</a>' : ''}</span></div>
-     <div class="stat"><b style="color:var(--violet)">${needs == null ? '—' : '~' + Math.ceil(needs / S.target)}</b><span>Terms at ${S.target} cr. / term</span></div>
+     <div class="stat"><b style="color:var(--violet)">${mapGrad()}</b><span>Projected graduation</span></div>
     </div>
    </div>
    ${major2ReviewCard()}
@@ -1259,6 +1259,11 @@ function viewReview() {
    ${P.earned == null && P.year == null ? '<p class="small" style="margin:0">The graduation map needs your earned credits or class standing, which weren’t in your report. Pick your standing above.</p>' : ''}
   </div>
  </div></details></div></section>`;
+}
+// the map's projected graduation term (the same figure as the map's first stat), or — when there's no map yet
+function mapGrad() {
+  const P = S.profile; if (!P || !P.nextTerm || (P.earned == null && P.year == null)) return '—';
+  try { const m = buildMap(); return m.unplaced.length || m.creditShort ? 'Later than shown' : tKey(m.gradIdx >= 0 ? m.terms[m.gradIdx] : P.nextTerm); } catch (e) { return '—'; }
 }
 function setTarget(n, fromTimeline) { S.target = n; if (!fromTimeline) { const t = TIMELINES.find(t => t.cr === n); if (t) S.timeline = t.id; } }
 bind[2] = () => {
