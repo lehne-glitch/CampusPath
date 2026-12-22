@@ -459,7 +459,11 @@ console.log('Guided setup (setup.js)');
   const html = run('viewMap()');
   check('every term shows its classes right on the map, with no drawer', (html.match(/class="mterm/g) || []).length === run('MAP.endIdx + 1') && /class="mitem/.test(html) && !/tcard|data-tdrawer/.test(html) && run('typeof termDrawerHTML') === 'undefined');
   check('each term’s credits can be edited on the map, and open space offers “add a class”', (html.match(/data-termcr=/g) || []).length === run('MAP.endIdx + 1') && /data-addterm=/.test(html));
-  check('path, credit and summer controls are folded under “Adjust my plan”', /<details class="gnote gadjust"[^>]*><summary>Adjust my plan/.test(html) && /id="mCr"/.test(html) && /data-path="faster"/.test(html) && !/<details class="gnote gadjust" open/.test(html));
+  check('the map has no “Adjust my plan” or “Notes” fold; a path bar sits right above the terms', !/gadjust|Adjust my plan|<summary>Notes/.test(html) && /class="mtools"[\s\S]*data-path="faster"[\s\S]*data-path="standard"[\s\S]*data-path="relaxed"/.test(html) && html.indexOf('class="mtools"') < html.indexOf('class="myear"'));
+  check('nothing but warnings sits between the path bar and the terms; next steps, the key and the background notes come after the map', html.indexOf('class="nextsteps"') > html.lastIndexOf('class="myear"') && html.indexOf('class="minfo"') > html.lastIndexOf('class="myear"') && !/class="nplan"/.test(html));
+  { const st = run('viewReview()');
+    check('Settings has the full path choice, deadline, overload, part-time, the evening check (every control that left the map)', /id="sPaths"/.test(st) && /data-path="relaxed"/.test(st) && /id="mTarget"/.test(st) && /id="mOverload"/.test(st) && /id="mPartTime"/.test(st) && /id="mEvening"/.test(st)); }
+  check('the Advisor page has the whole-plan note box, right under the send box', (a => /id="planNote"/.test(a) && a.indexOf('id="planNote"') < a.indexOf('<article class="paper"') )(run('viewAdvising()')) );
   check('the map screen has one primary button, the next-term schedule; sending to an advisor moved to its own tab', (html.match(/btn primary/g) || []).length === 1 && /id="mWeek">Plan my Winter 2027 schedule/.test(html) && !/mAdvise|mCopy|Bring to advising/.test(html));
   check('next term links to choosing class times', /id="mWeek"/.test(html));
   // a change made on the map flows back into the setup answers
@@ -738,7 +742,7 @@ console.log('Finding your way: map next steps, legend, badges, Settings (sample 
   const open = run('(() => { const o = openChoices(buildMap()); return o.open + o.sugg; })()');
   check('the map starts with numbered next steps: choose classes, plan next term, send to your advisor', /class="nextsteps"/.test(html) && /Choose your open classes/.test(html) && /href="#plan\/current-term"/.test(html) && /href="#plan\/advising"/.test(html), (html.match(/class="nextsteps"[\s\S]{0,300}/) || [''])[0]);
   check('the open-choices count is a button that jumps to the next class to choose', new RegExp('<button[^>]*id="mNextOpen"[\\s\\S]{0,200}>' + open + '<').test(html), (html.match(/id="mNextOpen"[\s\S]{0,200}/) || ['no button'])[0]);
-  check('the color legend shows above the terms, not hidden in the closed Notes', /class="mlegend"/.test(html) && !/class="mlegend"/.test(notes));
+  check('the color key sits below the terms, out of the way, not hidden in the closed Notes', /class="mlegend"/.test(html) && !/class="mlegend"/.test(notes) && html.indexOf('class="mlegend"') > html.lastIndexOf('class="myear"'));
   check('the legend says what “can slip” means', /can slip N[^<]*terms later/.test(html));
   check('each chain badge explains itself on hover', /<span class="mb"[^>]*title="[^"]*terms later without delaying graduation"[^>]*><svg class="ic"[\s\S]*?<\/svg> can slip \d+/.test(html), (html.match(/<span class="mb"[^>]*title[\s\S]{0,300}/) || [''])[0]);
   check('Settings has a button to replace your DARS (the logo isn’t the only way back)', /id="setReplace"[^>]*>Replace your DARS/.test(run('viewReview()')));

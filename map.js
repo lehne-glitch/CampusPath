@@ -438,12 +438,10 @@ function itemBadge0(it) {
 function dmPicker(opts, D) { return opts.length || D.how === 'off' ? `<select class="ctl" id="mDm" aria-label="PSU degree map">${D.map ? '' : `<option value="">${D.how === 'off' ? 'Map off' : 'Choose a PSU map'}</option>`}${opts.map(x => `<option value="${esc(x.title)}" ${D.map === x ? 'selected' : ''}>${esc(x.program)}</option>`).join('')}<option value="none" ${D.how === 'off' ? 'selected' : ''}>Don’t use a PSU map</option></select>` : ''; }
 function viewMap() {
   const P = S.profile, C = campus(), m = buildMap(), T = m.perTerm;
-  const L = languagePlan();
   // "late" only means something against a deadline the student set (or classes that don't fit at all)
   const grad = m.gradIdx >= 0 ? m.terms[m.gradIdx] : P.nextTerm, late = (M.target && m.gradIdx > m.targetIdx) || m.unplaced.length;
   const oc = openChoices(m), nOpen = oc.open + oc.sugg, short = Math.max(0, m.total - m.projected), upShort = Math.max(0, m.upperReq - m.upperDone - m.upperPlanned);
-  const cy = startTerm(), startOpts = [['', P.catalog && /^\w+ 20\d\d$/.test(P.catalog) ? `${P.catalog} (catalog year)` : 'Not set']]; const fp = firstPsuTerm(); if (fp) startOpts.push([fp, `${fp} (first PSU classes)`]);
-  for (let y = P.nextTerm.year; y >= P.nextTerm.year - 8; y--) if (`Fall ${y}` !== P.catalog && `Fall ${y}` !== fp) startOpts.push([`Fall ${y}`, `Fall ${y}`]);   // the catalog year is already the first option
+  const cy = startTerm();
   const D = m.dm, dmOpts = D.map && !D.candidates.includes(D.map) ? [D.map, ...D.candidates] : D.candidates;
   const years = []; m.terms.slice(0, m.endIdx + 1).forEach((t, k) => { const ay = ayOf(t); let y = years.find(x => x.ay === ay); if (!y) years.push(y = { ay, terms: [] }); y.terms.push(k); });
   const card = k => {
@@ -455,28 +453,16 @@ function viewMap() {
       ${k <= Math.max(0, m.gradIdx) ? `<button class="mopen mhold" data-holdterm="${tKey(t)}" aria-label="Add a placeholder to ${tKey(t)}">+ Placeholder <span class="small">internship, study abroad…</span></button>` : ''}</div>`;
   };
   const notes = [gapNotes(), staleNote(), `${m.fourLate ? `<div class="note" style="background:var(--danger-bg);flex-wrap:wrap"><span>${ic('cap')}</span><span style="flex:1;min-width:220px"><b>This map doesn’t graduate you in 4 years.</b> Four years from ${tKey(cy)} is ${tKey(m.four)}; at these credits you’d finish ${m.unplaced.length || m.creditShort ? 'later than this map can show' : `in ${tKey(grad)}`}.</span><button class="btn soft" id="mFour">See my options</button></div>` : ''}
- ${D.map ? `<div class="note" style="flex-wrap:wrap"><span>${ic('map')}</span><span style="flex:1;min-width:220px"><b>Follows PSU’s degree map:</b> <a href="${esc(D.map.url)}" target="_blank" rel="noopener">${esc(D.map.program)}, ${esc(D.map.degree)} (${esc(D.map.catalog || '')}) ↗</a>. ${m.onMap} of ${m.prefItems.length} classes it lists are in PSU’s suggested term; the rest moved for prerequisites, offerings, your credits or what you’ve already taken.${D.how === 'major' ? ` PSU has no separate map for your ${esc(P.option)} option, so this is the map for the major.` : ''}${P.catalog && D.map.catalog && !P.catalog.includes(D.map.catalog.slice(0, 4)) ? ` Your catalog year is ${esc(P.catalog)}, so some suggestions may differ.` : ''}${new Set(D.map.terms.filter(t => t.s !== 'Summer').map(t => t.y + t.s)).size < 12 ? ' PSU’s page doesn’t list every term for this program, so later terms are CampusPath’s own.' : ''} PSU calls it one possible plan.</span>${dmPicker(dmOpts, D)}</div>` : `<div class="note" style="flex-wrap:wrap"><span>${ic('map')}</span><span style="flex:1;min-width:220px">${D.how === 'off' ? 'You turned off PSU’s degree map, so this map places classes as early as they fit.' : `<b>No PSU degree map matched for certain${P.major ? ` (${esc(P.major)}${P.option ? ': ' + esc(P.option) : ''}${P.degree ? ', ' + P.degree : ''})` : ''}</b>, so the order of classes here is CampusPath’s own.${dmOpts.length ? ' If one of these is yours, choose it.' : ' Some PSU maps have several versions on one page that CampusPath can’t read. Ask your advisor for yours.'}`}</span>${dmPicker(dmOpts, D)}</div>`}
- ${minorMapNote()}
  ${m.skipped.length ? `<div class="note" style="background:var(--warning-bg)"><span>${ic('help')}</span><span><b>Not in this map:</b> ${m.skipped.map(esc).join('; ')}. CampusPath won’t guess these amounts, so the projected graduation term doesn’t include them. Check your DARS or ask your advisor.</span></div>` : ''}
- ${m.covered.length ? `<div class="note"><span>${ic('note')}</span><span><b>Covered by planned courses:</b> ${m.covered.map(esc).join('; ')}. If you leave University Studies, you’ll need that course after all.</span></div>` : ''}
  ${late && !m.fourLate ? `<div class="note" style="background:var(--danger-bg)"><span>${ic('clock')}</span><span>${m.unplaced.length ? `${m.unplaced.length} required class${m.unplaced.length > 1 ? 'es don’t' : ' doesn’t'} fit before ${tKey(m.terms[m.terms.length - 1])}` : `This path runs past your ${tKey(m.target)} deadline`}. Try the Faster path, more credits per term, or summer terms under “Adjust my plan.”</span></div>` : ''}
  ${upShort ? `<div class="note" style="background:var(--warning-bg)"><span>${ic('up')}</span><span>Plan ${upShort} more upper-division credits (300/400-level) in your open space to reach ${m.upperReq}.</span></div>` : ''}
- ${short ? `<div class="note" style="background:var(--warning-bg)"><span>${ic('plus')}</span><span>This map reaches ${m.projected} of ${m.total} credits. Add ${short} credits with heavier terms or another term.</span></div>` : ''}`,
+ ${short ? `<div class="note" style="background:var(--warning-bg)"><span>${ic('plus')}</span><span>This map reaches ${m.projected} of ${m.total} credits. Add ${short} credits with heavier terms or another term.</span></div>` : ''}`].join('').trim();
+  const info = [`${D.map ? `<div class="note" style="flex-wrap:wrap"><span>${ic('map')}</span><span style="flex:1;min-width:220px"><b>Follows PSU’s degree map:</b> <a href="${esc(D.map.url)}" target="_blank" rel="noopener">${esc(D.map.program)}, ${esc(D.map.degree)} (${esc(D.map.catalog || '')}) ↗</a>. ${m.onMap} of ${m.prefItems.length} classes it lists are in PSU’s suggested term; the rest moved for prerequisites, offerings, your credits or what you’ve already taken.${D.how === 'major' ? ` PSU has no separate map for your ${esc(P.option)} option, so this is the map for the major.` : ''}${P.catalog && D.map.catalog && !P.catalog.includes(D.map.catalog.slice(0, 4)) ? ` Your catalog year is ${esc(P.catalog)}, so some suggestions may differ.` : ''}${new Set(D.map.terms.filter(t => t.s !== 'Summer').map(t => t.y + t.s)).size < 12 ? ' PSU’s page doesn’t list every term for this program, so later terms are CampusPath’s own.' : ''} PSU calls it one possible plan.</span>${dmPicker(dmOpts, D)}</div>` : `<div class="note" style="flex-wrap:wrap"><span>${ic('map')}</span><span style="flex:1;min-width:220px">${D.how === 'off' ? 'You turned off PSU’s degree map, so this map places classes as early as they fit.' : `<b>No PSU degree map matched for certain${P.major ? ` (${esc(P.major)}${P.option ? ': ' + esc(P.option) : ''}${P.degree ? ', ' + P.degree : ''})` : ''}</b>, so the order of classes here is CampusPath’s own.${dmOpts.length ? ' If one of these is yours, choose it.' : ' Some PSU maps have several versions on one page that CampusPath can’t read. Ask your advisor for yours.'}`}</span>${dmPicker(dmOpts, D)}</div>`}
+${minorMapNote()}
+${m.covered.length ? `<div class="note"><span>${ic('note')}</span><span><b>Covered by planned courses:</b> ${m.covered.map(esc).join('; ')}. If you leave University Studies, you’ll need that course after all.</span></div>` : ''}`,
    typeof setupNotes === 'function' ? setupNotes() : '',
    '<p class="small" style="margin:0">This is a draft to discuss with your advisor, not an official plan. Offerings beyond PSU’s 3-year projections assume the same seasonal pattern.</p>'].join('').trim();
-  const nNotes = (notes.match(/class="(note|advisor|pend)/g) || []).length;
   const finish = m.four && tkey(m.four) >= tkey(P.nextTerm) ? (tooLate(grad) ? `4 years is ${tKey(m.four)}` : 'within 4 years') : '';
-  // every way to reshape the map, folded away until the student wants it
-  const adjust = `<details class="gnote gadjust"${S.adjustOpen ? ' open' : ''}><summary>Adjust my plan</summary>
-   <div class="ctrls" style="margin:12px 0">${planTermPicker()}
-    <label class="target"><span class="small">Started college</span><select class="ctl" id="mStart">${startOpts.map(([v, l]) => `<option value="${v}" ${v === (M.start || '') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    <span class="small">Credits / term</span>${[12, 15, 18].map(n => `<button class="pill lg ${T === n ? 'on' : ''}" data-mcr="${n}">${n}</button>`).join('')}<input class="ctl numin" id="mCr" type="number" min="4" max="${M.overload ? PSU_LIMITS.overloadAdviser : PSU_LIMITS.maxNoApproval}" value="${T}" aria-label="Custom credits per term">
-    <label class="check"><input type="checkbox" id="mSummer" ${M.summer ? 'checked' : ''}><span><b>Include summer terms</b></span></label>
-    ${L ? `<label class="check"><input type="checkbox" id="mLang" ${S.langAnyPath ? 'checked' : ''}><span><b>Language off the standard path</b></span></label>` : ''}
-   </div>
-   ${pathCards()}
-   <div class="acts" style="margin-top:12px;gap:20px"><button class="tlink" id="mEvening">Can I finish with only evening or online classes?</button>${pathEdited() ? `<button class="tlink" id="mResetPath">Undo my map changes</button>` : ''}</div>
-  </details>`;
   return `<section class="wrap">
  <div class="head"><div><h1>Your graduation map</h1><p>${esc(P.major || 'Your program')}${P.degree ? ', ' + P.degree : ''}${P.option ? ' · ' + esc(P.option) + ' option' : ''}</p></div></div>
  <div class="gstats">
@@ -484,17 +470,18 @@ function viewMap() {
   <div class="stat"><b>${Math.min(m.total, m.projected)} / ${m.total}</b><span>Credits by graduation</span></div>
   <button class="stat statbtn" id="mNextOpen" data-jumpopen ${nOpen ? '' : 'disabled'} title="Go to the next class to choose"><b>${nOpen}</b><span>Class choices still open${nOpen ? ` · ${oc.open} to choose${oc.sugg ? `, ${oc.sugg} suggested` : ''} · show me →` : ''}</span></button>
  </div>
+ <div class="mtools" role="group" aria-label="Your path"><span class="small">Path</span>${PATHS.map(x => `<button class="pill${x.id === M.path ? ' on' : ''}" aria-pressed="${x.id === M.path}" data-path="${x.id}">${x.name}</button>`).join('')}<a class="tlink" href="#plan/settings">Compare paths and set a deadline</a>${pathEdited() ? '<button class="tlink" id="mResetPath">Undo my map changes</button>' : ''}<button class="tlink" id="mEvening">Only evening or online classes?</button></div>
+ ${notes ? `<div class="mwarn">${notes}</div>` : ''}
+ <p class="small mhint">Drag a class to another term, or click it to swap it or see details. Edit a term’s credits at its top right, and add a note with its ${ic('note')} button: notes go to your Advisor page.</p>
+ ${years.map((y, i) => `<div class="myear"><div class="cap">Year ${i + 1} · ${y.ay}</div><div class="mgridrow">${y.terms.map(card).join('')}</div></div>`).join('')}
+ ${m.unplaced.length ? `<div class="card"><h2 class="h2">Not placed yet</h2><div class="chips" style="margin-top:8px">${m.unplaced.map(i => `<button class="chip bad" data-mid="${esc(i.id)}">${esc(itemTitle(i))}</button>`).join('')}</div></div>` : ''}
  <ol class="nextsteps" aria-label="Next steps">
   <li class="${nOpen ? '' : 'done'}"><button class="tlink" data-jumpopen ${nOpen ? '' : 'disabled'}>Choose your open classes</button><span class="small">${nOpen ? `${nOpen} left` : 'Done'}</span></li>
   <li><a class="tlink" href="#plan/current-term">Plan your ${tKey(P.nextTerm)} schedule</a><span class="small">Pick sections and times</span></li>
   <li><a class="tlink" href="#plan/advising">Send it to your advisor</a><span class="small">A summary to review together</span></li>
  </ol>
- ${adjust}
- <details class="gnote"${nNotes && (late || m.fourLate) ? ' open' : ''}><summary>Notes${nNotes ? ` (${nNotes})` : ''}</summary>${notes}${planNotesCard()}</details>
- <div class="mlegend">${Object.entries(KIND).map(([k, [n, c]]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i class="lslot"></i>Choose a class</span><span>${ic('link')} can slip N: it can move N terms later without delaying graduation · “no slack”: delaying it delays graduation</span></div>
- <p class="small mhint">Drag a class to another term, or click it to swap it or see details. Edit a term’s credits at its top right.</p>
- ${years.map((y, i) => `<div class="myear"><div class="cap">Year ${i + 1} · ${y.ay}</div><div class="mgridrow">${y.terms.map(card).join('')}</div></div>`).join('')}
- ${m.unplaced.length ? `<div class="card"><h2 class="h2">Not placed yet</h2><div class="chips" style="margin-top:8px">${m.unplaced.map(i => `<button class="chip bad" data-mid="${esc(i.id)}">${esc(itemTitle(i))}</button>`).join('')}</div></div>` : ''}
+ <div class="mlegend" aria-label="What the colors mean">${Object.entries(KIND).map(([k, [n, c]]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i class="lslot"></i>Choose a class</span><span>${ic('link')} can slip N: it can move N terms later without delaying graduation · “no slack”: delaying it delays graduation</span></div>
+ <div class="minfo" aria-label="About this map">${info}</div>
  <div class="acts" style="margin-top:24px;align-items:center;gap:20px"><button class="tlink" id="mSave">Save in this browser</button></div>
 </section>`;
 }
@@ -651,21 +638,11 @@ function mapAddModal(termKey) {
   const redo = () => render();
   if (typeof syncSetupFromMap === 'function' && syncSetupFromMap()) { render(); return; }   // changes made right on the map show in Settings too (a moved term abroad re-renders once)
   bindPlanTerm(); bindDrag(); bindMinors();
-  const adj = document.querySelector('#view .gadjust'); if (adj) adj.ontoggle = () => { S.adjustOpen = adj.open; };
-  $('#mStart').onchange = e => { M.start = e.target.value || null; M.target = null; S.fourOk = false; redo(); };
   const dms = $('#mDm'); if (dms) dms.onchange = e => { M.dm = e.target.value || null; render(); };
   document.querySelectorAll('[data-termcr]').forEach(i => { i.onclick = e => e.stopPropagation(); i.onchange = () => { const v = Math.max(0, Math.min(24, Math.round(+i.value))); if (i.value === '' || isNaN(v) || v === MAP.perTerm) delete M.termCr[i.dataset.termcr]; else M.termCr[i.dataset.termcr] = v; render(); }; });
   document.querySelectorAll('[data-termreset]').forEach(b => b.onclick = () => { delete M.termCr[b.dataset.termreset]; render(); });
   const mf = $('#mFour'); if (mf) mf.onclick = () => fourPopup();
   bindPaths();
-  document.querySelectorAll('[data-mcr]').forEach(b => b.onclick = () => { M.perTerm = +b.dataset.mcr; S.fourOk = false; redo(); });
-  $('#mCr').onchange = e => {
-    const cap = M.overload ? PSU_LIMITS.overloadAdviser : PSU_LIMITS.maxNoApproval, want = +e.target.value || 15, v = Math.max(4, Math.min(cap, want));
-    M.perTerm = v; S.fourOk = false; redo();
-    if (want > cap) toast(M.overload ? `${cap} credits is the most CampusPath plans, even with an overload.` : `Above ${cap} credits PSU needs overload approval. Turn on “I’ll request an overload” under the paths to plan more.`);
-  };
-  const ms = $('#mSummer'); if (ms) ms.onchange = e => { M.summer = e.target.checked; redo(); };
-  const ml = $('#mLang'); if (ml) ml.onchange = e => { S.langAnyPath = e.target.checked; redo(); };
   const rp = $('#mResetPath'); if (rp) rp.onclick = resetPath;
   document.querySelectorAll('#view [data-mid]').forEach(b => b.onclick = () => mapItemModal(b.dataset.mid));
   document.querySelectorAll('[data-addterm]').forEach(b => b.onclick = () => mapAddModal(b.dataset.addterm));
@@ -684,5 +661,4 @@ function mapAddModal(termKey) {
   });   // next term's weekly schedule (schedule.js)
   $('#mSave').onclick = () => saveMapPrefs(false);
   document.querySelectorAll('[data-noteterm]').forEach(b => b.onclick = e => { e.stopPropagation(); termNoteModal(b.dataset.noteterm); });
-  bindNoteFields($('#view .nplan'));
 };

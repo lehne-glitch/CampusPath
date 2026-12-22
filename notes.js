@@ -44,10 +44,9 @@ const termNoteText = key => noteOf('term:' + key) ? `<button class="mnote" data-
 function planNotesCard() {
   const n = Object.keys(NOTES).filter(k => k !== 'plan').length + (MAP ? MAP.items.filter(i => i.holder && i.holder.note && MAP.placed.has(i.id)).length : 0);
   return `<div class="card nplan"><h2 class="h2">Notes for advising</h2>
-   <p class="small" style="margin:4px 0 10px">Write anything you want to ask or remember. Add a note to a term with its ${ic('note')} button, or to a class or choice by opening it. Every note goes on your Advisor tab, next to what it’s about${n ? `. You have ${n} other note${n > 1 ? 's' : ''} on this map` : ''}.</p>
+   <p class="small" style="margin:4px 0 10px">Write anything you want to ask or remember. Add a note to a term with its ${ic('note')} button, or to a class or choice by opening it. Every note shows in the summary below, next to what it’s about${n ? `. You have ${n} other note${n > 1 ? 's' : ''} on this map` : ''}.</p>
    <label class="cap" for="planNote">My note on the whole plan</label>
-   <textarea id="planNote" class="ntext" data-note="plan" data-about="The whole plan" maxlength="${NOTE_MAX}" rows="3" placeholder="e.g. Can I still study abroad in junior year on this plan?">${esc(noteOf('plan'))}</textarea>
-   <p class="small nhint">${NOTE_HINT}</p></div>`;
+   <textarea id="planNote" class="ntext" data-note="plan" data-about="The whole plan" maxlength="${NOTE_MAX}" rows="3" placeholder="e.g. Can I still study abroad in junior year on this plan?">${esc(noteOf('plan'))}</textarea></div>`;
 }
 // warn before the page closes with notes in it (the browser shows its own wording)
 addEventListener('beforeunload', e => { if (Object.keys(NOTES).length) { e.preventDefault(); e.returnValue = ''; } });
@@ -210,6 +209,7 @@ function viewAdvising() {
      <li><b>Email it.</b><span class="acts"><label class="sr" for="advTo">Your advisor’s email</label><input class="sinput" id="advTo" type="email" autocomplete="off" placeholder="Your advisor’s email" ><button class="btn soft" id="advMail">Open an email</button></span><span class="small">Opens your own email app with a short message. Attach the PDF you saved. CampusPath doesn’t send or keep anything.</span></li>
      <li><b>Or paste it.</b><span class="acts"><button class="btn soft" id="advCopy">Copy as text</button>${ics}</span><span class="small">Copy as text pastes into an advising portal or a message.${ics ? ' The class schedule file adds next term’s classes to your calendar.' : ''}</span></li>
     </ol></div>
+   ${planNotesCard()}
    ${wk && typeof wkIcsNote === 'function' && wkIcsNote() ? `<div class="noprint">${wkIcsNote()}</div>` : ''}
    <article class="paper" aria-label="Graduation plan for advising">
     <header class="phead"><h2 class="ptitle">Graduation plan · draft for advising</h2><p>Prepared by the student with CampusPath on ${fmtDate(new Date().toISOString())}. A draft to discuss, not an official plan.</p></header>
@@ -464,6 +464,7 @@ async function saveAdvisingPdf() {
   await saveFile(name, bytes, 'application/pdf', { what: 'the PDF', saved: 'PDF saved. Open it to print', instead: 'Use Copy as text instead' });
 }
 function bindAdvising() {
+  const pn = $('#view .nplan'); if (pn) { bindNoteFields(pn); const t = pn.querySelector('textarea'); t.onchange = () => render(); }   // the summary below picks up the note when you leave the box
   $('#advPdf').onclick = saveAdvisingPdf;
   const p2 = $('#advPdf2'); if (p2) p2.onclick = saveAdvisingPdf;
   const c2 = $('#advCopy2'); if (c2) c2.onclick = copyAdvising;
