@@ -259,7 +259,7 @@ function applySetup(a) {
   });
   S.fourOk = false; S.plans = []; S.sel = 0; offMemo.clear();
 }
-// the second program, used while checking conflicts (the real import, with its own gap questions, runs on "Build my plan")
+// the second program, used while checking conflicts (the real import, with its own gap questions, runs on "Build my map")
 function applyPlusPreview(a) {
   const P = S.profile; P.minors = (P.minors || []).filter(m => !m.fromSetup); P.majors2 = (P.majors2 || []).filter(m => !m.fromSetup);
   if (a.plus === 'minor' && a.plusText.trim()) { const r = readMinorDars(a.plusText, ''); if (r.minor) P.minors.push({ ...r.minor, fromSetup: true }); }
@@ -277,7 +277,7 @@ function setupClaims(a) {
     if (how && !how[2].none) {
       const re = /SECOND LANGUAGE|LANGUAGE COMPETENCY|FOREIGN LANGUAGE/, open = P.sections.flatMap(s => s.subs.filter(b => !b.done && re.test(b.title.toUpperCase())));
       const ba = open.some(b => !b.langDeficiency) || P.degree === 'B.A.';
-      if (!ba || how[2].ba) out.push({ type: 'lang', scope: ba ? 'ba' : 'admission', extraAL: ba && P.degree === 'B.A.' && !!how[2].noCredit, label: `Second language requirement (${how[1]})`, steps: ['Submit your documents to PSU’s World Languages department for review.', 'After PSU confirms it, run a new DARS and import it here.'], fromSetup: true });
+      if (!ba || how[2].ba) out.push({ type: 'lang', scope: ba ? 'ba' : 'admission', extraAL: ba && P.degree === 'B.A.' && !!how[2].noCredit, label: `Second language requirement (${how[1]})`, steps: ['Submit your documents to PSU’s World Languages department for review.', 'After PSU confirms it, run a new DARS and import it.'], fromSetup: true });
       else unmatched.push(`PSU doesn’t accept “${how[1]}” for the B.A. language requirement, so those classes stay in your plan.`);
     } else if (how) unmatched.push(how[2].none);
   }
@@ -290,7 +290,7 @@ function setupClaims(a) {
     }
     const amt = /(\d{1,3})\s*(?:transfer\s+|test\s+|ap\s+|ib\s+)?credits?/i.exec(a.pendingText);
     if (amt && !seen.size) out.push({ type: 'credits', cr: +amt[1], label: `${amt[1]} transfer or test credits`, steps: ['Send official transcripts or score reports to PSU Admissions.', 'After PSU posts them, run a new DARS.'], fromSetup: true });
-    if (!seen.size && !amt) unmatched.push(`“${a.pendingText.trim().slice(0, 80)}” couldn’t be matched to a PSU course or a credit amount, so it isn’t counted. The helper (bottom right) can walk you through it.`);
+    if (!seen.size && !amt) unmatched.push(`“${a.pendingText.trim().slice(0, 80)}” couldn’t be matched to a PSU course or a credit amount, so it isn’t counted. “Something to add?” (bottom right) can walk you through it.`);
   }
   return { out, unmatched };
 }
@@ -372,9 +372,9 @@ function drawSummary() {
   const open = conf.filter(c => !c.soft && SETUP.resolved[c.id] == null), blocked = open.length && !SETUP.force;
   // no review screen: with nothing to settle, build right away; a short note says where to change answers later
   if (!conf.length) { const first = SETUP.mode === 'first'; buildFromSetup(); toast(first ? 'Your map is ready. Change any answer in Settings.' : 'Plan updated'); return; }
-  openModal(`<div class="mhead"><div><h2 style="margin:0">One more thing</h2><p class="small" style="margin:4px 0 0">Some answers pull against each other. Pick what to keep, then build your plan. You can change any answer later in Settings.</p></div>${SETUP.mode === 'first' ? '' : '<button class="x" data-close aria-label="Close">✕</button>'}</div>
+  openModal(`<div class="mhead"><div><h2 style="margin:0">One more thing</h2><p class="small" style="margin:4px 0 0">Some answers pull against each other. Pick what to keep, then build your map. You can change any answer later in Settings.</p></div>${SETUP.mode === 'first' ? '' : '<button class="x" data-close aria-label="Close">✕</button>'}</div>
    ${conf.map(c => `<div class="conf${SETUP.resolved[c.id] != null ? ' done' : ''}" role="${SETUP.resolved[c.id] != null ? 'status' : 'alert'}"><span>${ic('alert')} ${esc(c.msg)}</span>${SETUP.resolved[c.id] != null ? `<span class="small">You chose: ${esc(c.opts[SETUP.resolved[c.id]].label)}</span>` : `<div class="acts">${c.opts.map((o, j) => `<button class="btn ghost" data-fix="${c.id}:${j}" ${o.disabled ? 'disabled' : ''}>${esc(o.label)}</button>`).join('')}</div>`}</div>`).join('')}
-   <div class="snav">${blocked ? '<button class="tlink" id="sForce">Build anyway</button>' : '<span></span>'}<button class="btn primary" id="sBuild" ${blocked ? 'disabled' : ''}>Build my plan</button></div>`);
+   <div class="snav">${blocked ? '<button class="tlink" id="sForce">Build anyway</button>' : '<span></span>'}<button class="btn primary" id="sBuild" ${blocked ? 'disabled' : ''}>Build my map</button></div>`);
   const md = document.querySelector('#modalRoot .modal'); if (md && md.classList) md.classList.add('setup');
   const sc = $('#scrim'); if (sc && SETUP.mode === 'first') sc.onclick = null;
   const root = $('#modalRoot');
@@ -532,7 +532,7 @@ function restorePlan(d) {
 function saveCardHTML() {
   const P = S.profile;
   return `<div class="card" id="saveCard"><h2 class="h2">Save or load your plan</h2>
-   <p class="small" style="margin:0">CampusPath doesn’t keep your plan after you close this page. <b>Export</b> saves it as a file on your device; <b>Import</b> that file later to pick up where you left off. The file includes your DARS, so keep it private. Nothing is uploaded.</p>
+   <p class="small" style="margin:0">CampusPath keeps nothing unless you save it. <b>Export</b> saves your plan as a file on your device (your notes for your advisor aren’t in it); <b>Import</b> that file later to pick up where you left off. The file includes your DARS, so keep it private. “Save in this browser” on the map and “Save my times in this browser” on Next term keep those in this browser only. Nothing is uploaded.</p>
    <div class="acts">${P ? '<button class="btn primary" id="planExport">Export my plan</button>' : ''}<label class="btn ${P ? 'soft' : 'primary'}" tabindex="0">Import a saved plan<input type="file" id="planImport" accept=".json,application/json" hidden></label></div>
    <p class="small" id="planMsg" role="status" style="margin:0"></p></div>`;
 }

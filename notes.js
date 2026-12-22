@@ -23,7 +23,7 @@ function noteSave(k, about, text) {
 const noteMark = k => `<span class="nmark" data-nmark="${esc(k)}"${NOTES[k] ? '' : ' hidden'} title="Has a note"><span aria-hidden="true">${ic('note')}</span><span class="sr">Has a note</span></span>`;
 // the note box inside a class or slot window
 function noteField(k, about, label) {
-  return `<div class="blk nblk"><label class="cap" for="noteBox">${esc(label || 'My note for advising')}</label><textarea id="noteBox" class="ntext" data-note="${esc(k)}" data-about="${esc(about)}" maxlength="${NOTE_MAX}" rows="3" placeholder="${NOTE_EXAMPLE}">${esc(noteOf(k))}</textarea><p class="small nhint">${NOTE_HINT}</p></div>`;
+  return `<div class="blk nblk"><label class="cap" for="noteBox">${esc(label || 'My note for your advisor')}</label><textarea id="noteBox" class="ntext" data-note="${esc(k)}" data-about="${esc(about)}" maxlength="${NOTE_MAX}" rows="3" placeholder="${NOTE_EXAMPLE}">${esc(noteOf(k))}</textarea><p class="small nhint">${NOTE_HINT}</p></div>`;
 }
 function bindNoteFields(root) { (root || document).querySelectorAll('textarea[data-note]').forEach(t => { t.oninput = () => noteSave(t.dataset.note, t.dataset.about, t.value); }); }
 // a term's note opens in its own small window; the map redraws on close so the note shows under the term
@@ -43,7 +43,7 @@ const termNoteText = key => noteOf('term:' + key) ? `<button class="mnote" data-
 // the card under the map: a note on the whole plan (it shows on the Advisor tab)
 function planNotesCard() {
   const n = Object.keys(NOTES).filter(k => k !== 'plan').length + (MAP ? MAP.items.filter(i => i.holder && i.holder.note && MAP.placed.has(i.id)).length : 0);
-  return `<div class="card nplan"><h2 class="h2">Notes for advising</h2>
+  return `<div class="card nplan"><h2 class="h2">Notes for your advisor</h2>
    <p class="small" style="margin:4px 0 10px">Write anything you want to ask or remember. Add a note to a term with its ${ic('note')} button, or to a class or choice by opening it. Every note shows in the summary below, next to what it’s about${n ? `. You have ${n} other note${n > 1 ? 's' : ''} on this map` : ''}.</p>
    <label class="cap" for="planNote">My note on the whole plan</label>
    <textarea id="planNote" class="ntext" data-note="plan" data-about="The whole plan" maxlength="${NOTE_MAX}" rows="3" placeholder="e.g. Can I still study abroad in junior year on this plan?">${esc(noteOf('plan'))}</textarea></div>`;

@@ -97,7 +97,7 @@ function planGap(P) {
   if ((P.planChoices || []).length < 2 || P.planAnswered) return null;
   const reg = P.regTerms.map(termName), ip = P.ipTerms.filter(t => !reg.includes(termName(t))).map(termName);
   return { id: 'plan', need: 'both', title: 'Which term do you want to plan?', quick: true,
-    why: `You’re ${ip.length ? `taking classes in ${ip.join(' and ')} and ` : ''}already registered for ${reg.join(' and ')}, which ${reg.length > 1 ? 'haven’t' : 'hasn’t'} started yet. Both are useful to plan, and only you know which one you came for. You can switch later on the Plan screen.`,
+    why: `You’re ${ip.length ? `taking classes in ${ip.join(' and ')} and ` : ''}already registered for ${reg.join(' and ')}, which ${reg.length > 1 ? 'haven’t' : 'hasn’t'} started yet. Both are useful to plan, and only you know which one you came for. You can switch later in Settings.`,
     input: { type: 'choice', options: P.planChoices.flatMap(t => { const list = P.allIp.filter(r => termName(r.term) === termName(t)), n = termName(t);
       if (!list.length) return [[n, `${n} — the term after`]];
       return [[n, `${n} — keep my ${list.length} registered class${list.length > 1 ? 'es' : ''} (${list.map(r => r.code || r.subj).slice(0, 5).join(', ')}) and fill the rest`],

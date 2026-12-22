@@ -1153,7 +1153,7 @@ bind[1] = () => {
   const drop = $('#drop'), file = $('#file');
   const take = async f => {
     if (!f) return; $('#msg').innerHTML = `<div class="card small">Reading ${esc(f.name)} in your browser…</div>`;
-    try { S.raw = await readFile(f); S.pasteTab = 'paste'; render(); $('#msg').innerHTML = `<div class="card small">${chip('Loaded', 'ok')} ${esc(f.name)} — nothing was uploaded. Choose Analyze when ready.</div>`; }
+    try { S.raw = await readFile(f); S.pasteTab = 'paste'; render(); $('#msg').innerHTML = `<div class="card small">${chip('Loaded', 'ok')} ${esc(f.name)} — nothing was uploaded. Choose Continue when ready.</div>`; }
     catch (e) { $('#msg').innerHTML = `<div class="card small">${chip('Couldn’t read file', 'bad')} Copy the report text and use Paste text instead.</div>`; }
   };
   file.onclick = () => { file.value = ''; };                              // so the same file can be chosen again after it changes
@@ -1204,7 +1204,7 @@ function viewReview() {
  <div class="head"><div><h1>Settings</h1><p>Change an answer and your map rebuilds.</p></div><a class="btn ghost" id="setReplace" href="#plan">Replace your DARS</a></div>
  ${saveCardHTML()}
  ${setupSettingsCard()}
- ${P.nextTerm && typeof pathCards === 'function' ? `<div class="card spaths" id="sPaths">${pathCards()}<div class="acts" style="gap:20px"><button class="tlink" id="mEvening">Can I finish with only evening or online classes?</button>${pathEdited() ? '<button class="tlink" id="mResetPath">Undo my map changes</button>' : ''}</div></div>` : ''}
+ ${P.nextTerm && typeof pathCards === 'function' ? `<div class="card spaths" id="sPaths">${pathCards()}${pathEdited() ? '<div class="acts" style="gap:20px"><button class="tlink" id="mResetPath">Undo my map changes</button></div>' : ''}</div>` : ''}
  ${typeof tqSettingsCard === 'function' ? tqSettingsCard() : ''}
  <div class="card"><details class="dars-readout"><summary>What we read from your DARS</summary>
  ${gapNotes()}
@@ -1267,7 +1267,6 @@ bind[2] = () => {
   if (typeof bindTqSettings === 'function') bindTqSettings();
   bindMinors(); bindMajors2(); bindSetupSettings(); bindPlanTerm();
   if (typeof bindPaths === 'function') bindPaths();
-  const me = $('#mEvening'); if (me) me.onclick = () => eveningCheck();
   const rp = $('#mResetPath'); if (rp) rp.onclick = resetPath;
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editCard(b.dataset.edit));
   document.querySelectorAll('[data-year]').forEach(b => b.onclick = () => { S.profile.year = +b.dataset.year; S.plans = []; render(); });
