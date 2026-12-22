@@ -110,7 +110,7 @@ function viewGpa() {
   return `<section class="wrap gpa">
    <div class="head"><div><h1>GPA calculator</h1><p>Your PSU GPA and “what if” grades for this term, using PSU’s grading rules. Nothing you type is saved or sent.</p></div>
     <div class="ctrls"><a class="btn ghost" href="${back}">← ${P ? 'Back to my plan' : 'Home'}</a></div></div>
-   ${hasDars ? `<div class="seg gseg" role="group" aria-label="Start from"><button class="${G.mode === 'dars' ? 'on' : ''}" data-gmode="dars" aria-pressed="${G.mode === 'dars'}">From my DARS</button><button class="${G.mode === 'manual' ? 'on' : ''}" data-gmode="manual" aria-pressed="${G.mode === 'manual'}">Type my own</button></div>` : `<div class="note"><span>📄</span><span>No DARS loaded, so type your classes or your current GPA below. <a href="#plan">Paste your DARS</a> to start from your record instead.</span></div>`}
+   ${hasDars ? `<div class="seg gseg" role="group" aria-label="Start from"><button class="${G.mode === 'dars' ? 'on' : ''}" data-gmode="dars" aria-pressed="${G.mode === 'dars'}">From my DARS</button><button class="${G.mode === 'manual' ? 'on' : ''}" data-gmode="manual" aria-pressed="${G.mode === 'manual'}">Type my own</button></div>` : `<div class="note"><span>${ic('file')}</span><span>No DARS loaded, so type your classes or your current GPA below. <a href="#plan">Paste your DARS</a> to start from your record instead.</span></div>`}
    <div class="ggrid">
     <div class="card gcard2"><h2 class="h2">Where you are now</h2>${G.mode === 'dars' ? recordDars(base) : recordManual()}</div>
     <div class="card gcard2"><h2 class="h2">This term: what if?</h2>
@@ -153,7 +153,7 @@ function gpaOut(base) {
     <div class="stat"><b>${gfmt(t.cum)}</b><span>Cumulative after this term${now != null && t.cum != null ? ` · ${t.cum >= now ? 'up' : 'down'} from ${gfmt(now)}` : ''}</span></div></div>
    ${t.notes.length ? `<ul class="small gnotes">${t.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
    ${G.plan.some(r => ['P', 'NP', 'W', 'I', 'X'].includes(r.grade)) ? '<p class="small" style="margin:6px 0 0">P, NP, W, I and X carry no grade points, so those classes don’t change your GPA.</p>' : ''}
-   ${warn.map(w => `<div class="note" style="background:var(--warning-bg);margin-top:8px"><span>⚠</span><span>${w}</span></div>`).join('')}`;
+   ${warn.map(w => `<div class="note" style="background:var(--warning-bg);margin-top:8px"><span>${ic('alert')}</span><span>${w}</span></div>`).join('')}`;
 }
 function gpaRulesCard() {
   return `<div class="card grules"><h2 class="h2">PSU’s grading rules</h2>

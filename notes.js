@@ -19,8 +19,8 @@ function noteSave(k, about, text) {
   if (text) NOTES[k] = { text, about }; else delete NOTES[k];
   document.querySelectorAll('[data-nmark]').forEach(e => { if (e.dataset.nmark === k) e.hidden = !NOTES[k]; });
 }
-// a small 📝 on a class card that has a note (kept in the card so it can show and hide without a redraw)
-const noteMark = k => `<span class="nmark" data-nmark="${esc(k)}"${NOTES[k] ? '' : ' hidden'} title="Has a note"><span aria-hidden="true">📝</span><span class="sr">Has a note</span></span>`;
+// a small note icon on a class card that has a note (kept in the card so it can show and hide without a redraw)
+const noteMark = k => `<span class="nmark" data-nmark="${esc(k)}"${NOTES[k] ? '' : ' hidden'} title="Has a note"><span aria-hidden="true">${ic('note')}</span><span class="sr">Has a note</span></span>`;
 // the note box inside a class or slot window
 function noteField(k, about, label) {
   return `<div class="blk nblk"><label class="cap" for="noteBox">${esc(label || 'My note for advising')}</label><textarea id="noteBox" class="ntext" data-note="${esc(k)}" data-about="${esc(about)}" maxlength="${NOTE_MAX}" rows="3" placeholder="${NOTE_EXAMPLE}">${esc(noteOf(k))}</textarea><p class="small nhint">${NOTE_HINT}</p></div>`;
@@ -38,13 +38,13 @@ function termNoteModal(key) {
   const d = $('#noteDel'); if (d) d.onclick = () => { noteSave('term:' + key, key, ''); done(); };
 }
 // the term card's note button and, under the header, the note itself
-const termNoteBtn = key => `<button class="mnbtn" data-noteterm="${esc(key)}" title="${noteOf('term:' + key) ? 'Edit' : 'Add a'} note for ${esc(key)}" aria-label="${noteOf('term:' + key) ? 'Edit the' : 'Add a'} note for ${esc(key)}">📝</button>`;
-const termNoteText = key => noteOf('term:' + key) ? `<button class="mnote" data-noteterm="${esc(key)}" aria-label="Edit the note for ${esc(key)}"><span aria-hidden="true">📝</span> ${esc(noteOf('term:' + key))}</button>` : '';
+const termNoteBtn = key => `<button class="mnbtn" data-noteterm="${esc(key)}" title="${noteOf('term:' + key) ? 'Edit' : 'Add a'} note for ${esc(key)}" aria-label="${noteOf('term:' + key) ? 'Edit the' : 'Add a'} note for ${esc(key)}">${ic('note')}</button>`;
+const termNoteText = key => noteOf('term:' + key) ? `<button class="mnote" data-noteterm="${esc(key)}" aria-label="Edit the note for ${esc(key)}"><span aria-hidden="true">${ic('note')}</span> ${esc(noteOf('term:' + key))}</button>` : '';
 // the card under the map: a note on the whole plan (it shows on the Advisor tab)
 function planNotesCard() {
   const n = Object.keys(NOTES).filter(k => k !== 'plan').length + (MAP ? MAP.items.filter(i => i.holder && i.holder.note && MAP.placed.has(i.id)).length : 0);
   return `<div class="card nplan"><h2 class="h2">Notes for advising</h2>
-   <p class="small" style="margin:4px 0 10px">Write anything you want to ask or remember. Add a note to a term with its 📝 button, or to a class or choice by opening it. Every note goes on your Advisor tab, next to what it’s about${n ? `. You have ${n} other note${n > 1 ? 's' : ''} on this map` : ''}.</p>
+   <p class="small" style="margin:4px 0 10px">Write anything you want to ask or remember. Add a note to a term with its ${ic('note')} button, or to a class or choice by opening it. Every note goes on your Advisor tab, next to what it’s about${n ? `. You have ${n} other note${n > 1 ? 's' : ''} on this map` : ''}.</p>
    <label class="cap" for="planNote">My note on the whole plan</label>
    <textarea id="planNote" class="ntext" data-note="plan" data-about="The whole plan" maxlength="${NOTE_MAX}" rows="3" placeholder="e.g. Can I still study abroad in junior year on this plan?">${esc(noteOf('plan'))}</textarea>
    <p class="small nhint">${NOTE_HINT}</p></div>`;

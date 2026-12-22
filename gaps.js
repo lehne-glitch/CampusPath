@@ -168,10 +168,10 @@ function applyGapAnswers(P, gaps, ans) {
 /* what CampusPath left out or wasn't sure about — shown on the Review, Plan and Map screens */
 function gapNotes() {
   const P = S.profile; if (!P) return '';
-  const old = (P.sample ? `<div class="note" style="margin-bottom:16px"><span>👀</span><span><b>You’re looking at a sample.</b> This is a made-up student, as of November 2026. When you’re ready, choose the CampusPath logo at the top and paste your own.</span></div>` : '') + ((P.stale || []).length ? `<div class="note" style="background:var(--warning-bg);margin-bottom:16px"><span>🗓️</span><span><b>This DARS looks out of date.</b> It lists ${P.stale.map(termName).join(' and ')} classes as in progress, but PSU has posted those grades. CampusPath treats them as passed. Run a new DARS so your plan uses your real results.</span></div>` : '');
+  const old = (P.sample ? `<div class="note" style="margin-bottom:16px"><span>${ic('eye')}</span><span><b>You’re looking at a sample.</b> This is a made-up student, as of November 2026. When you’re ready, choose the CampusPath logo at the top and paste your own.</span></div>` : '') + ((P.stale || []).length ? `<div class="note" style="background:var(--warning-bg);margin-bottom:16px"><span>${ic('calendar')}</span><span><b>This DARS looks out of date.</b> It lists ${P.stale.map(termName).join(' and ')} classes as in progress, but PSU has posted those grades. CampusPath treats them as passed. Run a new DARS so your plan uses your real results.</span></div>` : '');
   const pend = typeof pendingNote === 'function' ? pendingNote() : '';
   if (!(P.unknowns || []).length && !(P.warnings || []).length) return old + pend;
-  return old + pend + `<div class="advisor" style="background:var(--surface-card);border-color:var(--border)"><span>❔</span><div><b style="color:var(--ink)">What CampusPath couldn’t confirm from your report</b>
+  return old + pend + `<div class="advisor" style="background:var(--surface-card);border-color:var(--border)"><span>${ic('help')}</span><div><b style="color:var(--ink)">What CampusPath couldn’t confirm from your report</b>
     <ul class="gnotes">${(P.warnings || []).map(w => `<li>${esc(w)}</li>`).join('')}${(P.unknowns || []).map(u => `<li>${esc(u.effect)}</li>`).join('')}</ul>
     <span class="small">Check these with your advisor, or upload a complete, current DARS.</span></div></div>`;
 }

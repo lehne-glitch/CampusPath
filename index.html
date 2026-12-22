@@ -481,6 +481,12 @@ a.hcard:hover{text-decoration:none;border-color:var(--purple);background:var(--p
  .pblock h2{break-after:avoid;page-break-after:avoid}
  .topbar{display:none !important}
 }
+/* ===== Line icons (icons.js): drawn in the text color around them ===== */
+.ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+.note>span:first-child,.advisor>span:first-child{display:flex;flex:none;font-size:18px;line-height:1;color:var(--brand-strong)}
+.note[style*="warning-bg"]>span:first-child,.advisor>span:first-child{color:var(--warning)}.note[style*="danger-bg"]>span:first-child{color:var(--danger)}
+.mb .ic,.nmark .ic{width:12px;height:12px;vertical-align:-2px}.navset .ic{width:16px;height:16px}
+.hbtn{display:inline-flex;align-items:center;gap:8px}.hbtn .ic{width:18px;height:18px}
 /* ===== Declutter + theme layer ===== */
 html,body{background:var(--surface-page);font-family:"Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 .glows{display:none}
@@ -625,7 +631,7 @@ document.documentElement.setAttribute('data-theme', CP_THEME);
  <div class="top">
   <a class="logo" href="#plan" aria-label="CampusPath home: import your DARS"><span class="logoph" aria-hidden="true">LOGO</span><span>CampusPath</span></a>
   <nav class="nav" id="nav" aria-label="Main"></nav>
-  <a class="navset" id="navSet" href="#plan/settings"><span aria-hidden="true">⚙</span> Settings</a>
+  <a class="navset" id="navSet" href="#plan/settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg> Settings</a>
  </div>
 </header>
 <main id="view"></main>
@@ -647,6 +653,7 @@ document.getElementById('footTheme').textContent = CP_THEME === 'psu-concept'
 <script src="data/psu-programs.js"></script>
 <script src="data/or-ccn.js"></script>
 <script src="data/or-mtm.js"></script>
+<script src="icons.js"></script>
 <script src="app.js"></script>
 <script src="seats.js"></script>
 <script src="transfer.js"></script>

@@ -630,7 +630,7 @@ console.log('Finding your way: map next steps, legend, badges, Settings (sample 
   check('the open-choices count is a button that jumps to the next class to choose', new RegExp('<button[^>]*id="mNextOpen"[\\s\\S]{0,200}>' + open + '<').test(html), (html.match(/id="mNextOpen"[\s\S]{0,200}/) || ['no button'])[0]);
   check('the color legend shows above the terms, not hidden in the closed Notes', /class="mlegend"/.test(html) && !/class="mlegend"/.test(notes));
   check('the legend says what “can slip” means', /can slip N[^<]*terms later/.test(html));
-  check('each chain badge explains itself on hover', /<span class="mb"[^>]*title="[^"]*terms later without delaying graduation"[^>]*>⛓ can slip \d+/.test(html), (html.match(/<span class="mb[^>]*>⛓[^<]*/) || [''])[0]);
+  check('each chain badge explains itself on hover', /<span class="mb"[^>]*title="[^"]*terms later without delaying graduation"[^>]*><svg class="ic"[\s\S]*?<\/svg> can slip \d+/.test(html), (html.match(/<span class="mb"[^>]*title[\s\S]{0,300}/) || [''])[0]);
   check('Settings has a button to replace your DARS (the logo isn’t the only way back)', /id="setReplace"[^>]*>Replace your DARS/.test(run('viewReview()')));
   run('Object.assign(M, M_BLANK())');
 }

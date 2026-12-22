@@ -17,12 +17,12 @@
    ===================================================================== */
 'use strict';
 const HOLDER_TYPES = [
-  { id: 'internship', label: 'Internship', icon: '💼' },
-  { id: 'abroad', label: 'Study abroad', icon: '✈️' },
-  { id: 'coop', label: 'Co-op', icon: '🛠️' },
-  { id: 'research', label: 'Research', icon: '🔬' },
-  { id: 'work', label: 'Work', icon: '🕒' },
-  { id: 'custom', label: 'Custom', icon: '📌' },
+  { id: 'internship', label: 'Internship', icon: 'briefcase' },
+  { id: 'abroad', label: 'Study abroad', icon: 'globe' },
+  { id: 'coop', label: 'Co-op', icon: 'tool' },
+  { id: 'research', label: 'Research', icon: 'flask' },
+  { id: 'work', label: 'Work', icon: 'clock' },
+  { id: 'custom', label: 'Custom', icon: 'pin' },
 ];
 const holderType = t => HOLDER_TYPES.find(x => x.id === t) || HOLDER_TYPES[HOLDER_TYPES.length - 1];
 const codeIn = (list, code) => (list || []).some(p => isWild(p) ? wildMatch(p, code) : p === code);
@@ -155,7 +155,7 @@ function bindOptionList(root, rows, current, where, allowAnyway, onPick) {
 
 /* ---------- map: the "Choose a class" card, and its part of the class popup ---------- */
 function slotCard(it) {
-  return `<button class="mitem slot" data-mid="${esc(it.id)}" style="--k:${KIND[it.kind][1]}" aria-label="Choose a class for ${esc(slotName(it))}, about ${it.cr} credits"><span class="mt"><span class="slotk">◌ Choose a class</span><b>${esc(slotName(it))}</b><small>${esc(slotNeed(it))}</small>${it.warn && it.warn.length ? `<span class="mb warn">⚠ ${esc(it.warn[0])}</span>` : ''}${noteMark('item:' + it.id)}</span><span class="mcr" title="Estimated credits">≈${it.cr}<small class="est">est.</small></span></button>`;
+  return `<button class="mitem slot" data-mid="${esc(it.id)}" style="--k:${KIND[it.kind][1]}" aria-label="Choose a class for ${esc(slotName(it))}, about ${it.cr} credits"><span class="mt"><span class="slotk">◌ Choose a class</span><b>${esc(slotName(it))}</b><small>${esc(slotNeed(it))}</small>${it.warn && it.warn.length ? `<span class="mb warn">${ic('alert')} ${esc(it.warn[0])}</span>` : ''}${noteMark('item:' + it.id)}</span><span class="mcr" title="Estimated credits">≈${it.cr}<small class="est">est.</small></span></button>`;
 }
 function slotBlock(it, k) {
   const st = slotState(it), R = requirements(), rows = slotCodes(it).map(c => mapFit(c, it, k, R)), where = k != null ? tKey(MAP.terms[k]) : 'any term yet';
@@ -201,7 +201,7 @@ function holderReqOptions() {
 }
 function holderCard(it) {
   const h = it.holder, T = holderType(h.type);
-  return `<button class="mitem holder" data-mid="${esc(it.id)}" style="--k:${KIND.holder[1]}" aria-label="${esc(T.label)} placeholder: ${esc(h.name)}, ${it.cr} credits"><span class="mt"><span class="slotk"><span aria-hidden="true">${T.icon}</span> ${esc(T.label)} · placeholder</span><b>${esc(h.name)}</b>${h.note ? `<small>${esc(h.note)}</small>` : ''}${it.reqName ? `<span class="mb warn">Pending: confirm with your advisor</span>` : ''}</span><span class="mcr">${it.cr}</span></button>`;
+  return `<button class="mitem holder" data-mid="${esc(it.id)}" style="--k:${KIND.holder[1]}" aria-label="${esc(T.label)} placeholder: ${esc(h.name)}, ${it.cr} credits"><span class="mt"><span class="slotk"><span aria-hidden="true">${ic(T.icon)}</span> ${esc(T.label)} · placeholder</span><b>${esc(h.name)}</b>${h.note ? `<small>${esc(h.note)}</small>` : ''}${it.reqName ? `<span class="mb warn">Pending: confirm with your advisor</span>` : ''}</span><span class="mcr">${it.cr}</span></button>`;
 }
 // placeholders marked as filling a requirement that's still open on the DARS
 function holderPending() {
@@ -217,7 +217,7 @@ function holderModal(termKey, id) {
   openModal(`<div class="mhead"><div>${chip('Placeholder', 'teal')}<h2>${h ? `Edit ${esc(h.name)}` : `Add a placeholder to ${esc(termKey)}`}</h2></div><button class="x" data-close aria-label="Close">✕</button></div>
    <p class="small" style="margin:0">Hold a term for something that isn’t a PSU class on your plan: an internship, a term abroad, a job. It counts toward that term’s credits. What you type stays on this page.</p>
    <form class="phform" id="phForm">
-    <fieldset class="phtypes"><legend class="small">Type</legend>${HOLDER_TYPES.map(t => `<label class="check"><input type="radio" name="phType" value="${t.id}" ${type0 === t.id ? 'checked' : ''}><span><b><span aria-hidden="true">${t.icon}</span> ${t.label}</b></span></label>`).join('')}</fieldset>
+    <fieldset class="phtypes"><legend class="small">Type</legend>${HOLDER_TYPES.map(t => `<label class="check"><input type="radio" name="phType" value="${t.id}" ${type0 === t.id ? 'checked' : ''}><span><b><span aria-hidden="true">${ic(t.icon)}</span> ${t.label}</b></span></label>`).join('')}</fieldset>
     <label><span class="small">Name</span><input class="sinput" id="phName" maxlength="60" autocomplete="off" value="${esc(h ? h.name : holderType(type0).label)}"></label>
     <div class="phrow"><label><span class="small">Credits (0 is fine)</span><input class="sinput" id="phCr" type="number" min="0" max="24" step="1" value="${h ? h.cr : 0}"></label>
      <label><span class="small">Term</span><select class="ctl" id="phTerm">${terms.map(t => `<option ${t === (h ? h.term : termKey) ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>

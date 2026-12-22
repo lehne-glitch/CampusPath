@@ -373,7 +373,7 @@ function drawSummary() {
   // no review screen: with nothing to settle, build right away; a short note says where to change answers later
   if (!conf.length) { const first = SETUP.mode === 'first'; buildFromSetup(); toast(first ? 'Your map is ready. Change any answer in Settings.' : 'Plan updated'); return; }
   openModal(`<div class="mhead"><div><h2 style="margin:0">One more thing</h2><p class="small" style="margin:4px 0 0">Some answers pull against each other. Pick what to keep, then build your plan. You can change any answer later in Settings.</p></div>${SETUP.mode === 'first' ? '' : '<button class="x" data-close aria-label="Close">✕</button>'}</div>
-   ${conf.map(c => `<div class="conf${SETUP.resolved[c.id] != null ? ' done' : ''}" role="${SETUP.resolved[c.id] != null ? 'status' : 'alert'}"><span>⚠ ${esc(c.msg)}</span>${SETUP.resolved[c.id] != null ? `<span class="small">You chose: ${esc(c.opts[SETUP.resolved[c.id]].label)}</span>` : `<div class="acts">${c.opts.map((o, j) => `<button class="btn ghost" data-fix="${c.id}:${j}" ${o.disabled ? 'disabled' : ''}>${esc(o.label)}</button>`).join('')}</div>`}</div>`).join('')}
+   ${conf.map(c => `<div class="conf${SETUP.resolved[c.id] != null ? ' done' : ''}" role="${SETUP.resolved[c.id] != null ? 'status' : 'alert'}"><span>${ic('alert')} ${esc(c.msg)}</span>${SETUP.resolved[c.id] != null ? `<span class="small">You chose: ${esc(c.opts[SETUP.resolved[c.id]].label)}</span>` : `<div class="acts">${c.opts.map((o, j) => `<button class="btn ghost" data-fix="${c.id}:${j}" ${o.disabled ? 'disabled' : ''}>${esc(o.label)}</button>`).join('')}</div>`}</div>`).join('')}
    <div class="snav">${blocked ? '<button class="tlink" id="sForce">Build anyway</button>' : '<span></span>'}<button class="btn primary" id="sBuild" ${blocked ? 'disabled' : ''}>Build my plan</button></div>`);
   const md = document.querySelector('#modalRoot .modal'); if (md && md.classList) md.classList.add('setup');
   const sc = $('#scrim'); if (sc && SETUP.mode === 'first') sc.onclick = null;
@@ -449,7 +449,7 @@ function setupNotes() {
   if (a.plus === 'double' && !a.plusText.trim() && !a.plusMajor) items.push('Double major: pick your second major in Settings, or add its What-If DARS, to plan its classes.');
   if ((a.plus === 'double' && a.plusMajor && !a.plusText.trim()) || (a.plus === 'cert' && a.plusCert) || (a.plus === 'minor' && a.plusMinor && !a.plusText.trim())) items.push('Your second program comes from PSU’s 2026–27 Bulletin, checked against the classes on your DARS. Only a DARS can apply exceptions, substitutions and PSU’s limits on sharing classes, so confirm it with your advisor.');
   (SETUP.unmatched || []).forEach(u => items.push(u));
-  return items.length ? `<div class="note"><span>📝</span><span><b>From your setup answers</b><ul class="gnotes">${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></span></div>` : '';
+  return items.length ? `<div class="note"><span>${ic('note')}</span><span><b>From your setup answers</b><ul class="gnotes">${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></span></div>` : '';
 }
 
 /* =====================================================================

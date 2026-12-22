@@ -158,5 +158,5 @@ function noSeatsNote(list) {
     rows.push(`<li><b><button data-course="${esc(it.code)}">${esc(it.code)}</button> looked ${si.st === 'wait' ? 'full, with a waitlist' : 'full'}</b>${pick.length === 3 ? '' : ' in the formats you picked'} as of ${esc(fmtSeatAsOf(si.asOf))}. You could ${ideas.join('; ')}.</li>`);
   }
   if (!rows.length) return '';
-  return `<div class="note" style="background:var(--danger-bg)"><span>🪑</span><div><b>${rows.length === 1 ? 'A class in this option may be full' : `${rows.length} classes in this option may be full`}</b><ul class="seatlist">${rows.join('')}</ul></div></div>`;
+  return `<div class="note" style="background:var(--danger-bg)"><span>${ic('seats')}</span><div><b>${rows.length === 1 ? 'A class in this option may be full' : `${rows.length} classes in this option may be full`}</b><ul class="seatlist">${rows.join('')}</ul></div></div>`;
 }
