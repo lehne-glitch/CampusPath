@@ -7,9 +7,9 @@
    Every screen has a URL hash so links, bookmarks and the back button work:
      #home                 the homepage: Import DARS (also the bare URL). The old hub of doors (viewHub) isn’t routed for now
      #plan                 DARS flow, step 1 (paste / upload)
-     #plan/review          step 2 · #plan/next-term step 3 · #plan/map step 4
+     #plan/review          step 2 · #plan/map step 4
      #plan/advising        the Advisor tab: the plan and next term’s classes, for an advisor (notes.js)
-     #plan/current-term    Current term: class times for next term (schedule.js); #plan/schedule still opens it
+     #plan/current-term    Next term: class times for next term (schedule.js); #plan/next-term and #plan/schedule also open it
      #explore-majors       Explore majors; #explore-majors/<map title> one map
      #gpa                  the GPA calculator (gpa.js): off for now (GPA_ON), so #gpa opens the homepage
    Hashes hold only the screen, never anything the student entered.
@@ -81,8 +81,8 @@ function showRoute(h, replace) {
   const cut = h.indexOf('/'), base = cut < 0 ? h : h.slice(0, cut), rest = cut < 0 ? '' : h.slice(cut + 1);
   hashReplace = replace;
   if (base === '#plan') {
-    const adv = rest === 'advising', week = rest === 'schedule' || rest === 'current-term';
-    let step = { '': 1, settings: 2, review: 2, 'next-term': 4, schedule: 3, 'current-term': 3, map: 4, advising: 4 }[rest] || 1;
+    const adv = rest === 'advising', week = rest === 'schedule' || rest === 'current-term' || rest === 'next-term';
+    let step = { '': 1, settings: 2, review: 2, 'next-term': 3, schedule: 3, 'current-term': 3, map: 4, advising: 4 }[rest] || 1;
     if (!S.profile && step !== 2) step = 1;                            // Settings opens without a DARS (load a saved plan)
     if (S.profile && step === S.step && !inFlow()) { S.hub = false; X.on = false; G.on = false; S.advising = adv; S.week = week; render(); scrollTo(0, 0); return; }   // "Continue my plan": exactly as it was left
     go(step, adv, week); return;

@@ -25,7 +25,7 @@ const H = { open: false, log: [], ask: null };
 const FEEDBACK = { to: 'campuspath@gmail.com', subject: 'CampusPath feedback' };
 const mailHref = (to, subject, body) => `mailto:${encodeURIComponent(to).replace(/%40/g, '@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 function feedbackHref() {
-  const where = S.week ? 'Current term' : S.step === 4 && S.advising ? 'Advisor' : ({ 1: 'Import DARS', 2: 'Settings', 3: 'Current term', 4: 'Graduation Map' })[S.step] || 'Home';
+  const where = S.week ? 'Next term' : S.step === 4 && S.advising ? 'Advisor' : ({ 1: 'Import DARS', 2: 'Settings', 3: 'Next term', 4: 'Graduation Map' })[S.step] || 'Home';
   const body = `What happened, or what would help?\n\n\n(Page: ${where}. Please don’t paste your DARS or student ID.)`;
   return mailHref(FEEDBACK.to, FEEDBACK.subject, body);
 }

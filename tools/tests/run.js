@@ -321,7 +321,7 @@ console.log('Choosing class times (fictional sections)');
   check('the screen shows no buildings or rooms', !/\b(Room|Bldg|Building)\b|\bNA\b/.test(run('viewWeek()')));
   run('W.lock["CH 227Z"] = "21001"; W.memo = null'); r = run('wkBuild()');
   check('a locked section stays, and the rest rebuilds around it (it’s labeled as in a can’t-do time)', r.sols[0].opts.some(o => o.code === 'CH 227Z' && o.key === '21001') && /you picked it/.test(run('viewWeek()')));
-  // seat status on Current term: made-up statuses on the made-up sections, which also carry raw counts that must never show
+  // seat status on Next term: made-up statuses on the made-up sections, which also carry raw counts that must never show
   {
     const all = () => Object.values(sch.courses).flatMap(c => c.x || []);
     all().forEach(x => { x.ss = String(x.crn).startsWith('21') ? 'full' : String(x.crn).startsWith('20') ? 'wait' : 'filling'; });
@@ -330,7 +330,7 @@ console.log('Choosing class times (fictional sections)');
     const noNumbers = h => !/\b(seats?|open|waitlist(ed)?|full|filling up)\W{0,3}\d/i.test(seen(h)) && !/\d\W{0,3}(seats?|open|left|waiting|enrolled|on the waitlist)\b/i.test(seen(h));
     const fresh = week(3), asOf = run(`fmtAsOf(${JSON.stringify(sch.seatsAt)})`), noteAt = fresh.indexOf('This isn’t live.');
     check('fresh seat data: one yellow note under the heading, “This isn’t live. Seats as of <date, time>; check PSU’s class search before you register.”',
-      fresh.split('This isn’t live.').length === 2 && noteAt > fresh.indexOf('<h1>Current term · Winter 2027') && noteAt < fresh.indexOf('class="card') &&
+      fresh.split('This isn’t live.').length === 2 && noteAt > fresh.indexOf('<h1>Next term · Winter 2027') && noteAt < fresh.indexOf('class="card') &&
       new RegExp(`<div class="note" style="background:var\\(--warning-bg\\)"><span><svg class="ic"[^]*?</span><span><b>This isn’t live\\.</b> Seats as of ${asOf}; check <a class="seatlive" href="[^"]*StudentRegistrationSsb[^"]*" target="_blank" rel="noopener">PSU’s class search ↗</a> before you register\\.</span></div>`).test(fresh),
       (fresh.match(/<div class="note"[^]{0,600}This isn’t live[^]{0,300}/) || [''])[0]);
     check('fresh seat data: every class has one status chip, in words and color (Full, Waitlist, Filling up)',
@@ -566,18 +566,18 @@ in evaluating progress toward a PSU baccalaureate degree.`;
 }
 }
 
-console.log('Current term questions, Settings without a DARS, saving and loading a plan');
+console.log('Next term questions, Settings without a DARS, saving and loading a plan');
 { const run = js => vm.runInContext(js, t.__ctx);
   run('Object.assign(M, M_BLANK())'); analyze(t, t.SAMPLE); run('S.raw = SAMPLE; S.gapLog = {}; SETUP.a = null; SETUP.mode = "first"; initMapFor(); SETUP.draft = { ...setupDefaults(), credits: "heavy" }; drawSummary()');   // after the last answer: no review screen
   check('with no conflicts, setup builds the map right away (no review screen)', run('S.step') === 4 && run('M.perTerm') === 18);
-  // the term questions come before the Current term page
+  // the term questions come before the Next term page
   run('TQ.done = false; TQ.a = null; TQ.draft = null; go(3, false, true)');
-  check('“Plan my schedule” opens Current term right away: no questions first, defaults applied, the tune panel on top', run('S.step === 3 && S.week && TQ.done && TQ.tuneOpen') === true && /id="tqTune"[^]*Fit Winter 2027 to your life[^]*name="tune-format"[^]*name="tune-reg"[^]*name="tune-work"[^]*Times you can’t take classes[^]*Breaks and days on campus/.test(run('viewWeek()')));
+  check('“Plan my schedule” opens Next term right away: no questions first, defaults applied, the tune panel on top', run('S.step === 3 && S.week && TQ.done && TQ.tuneOpen') === true && /id="tqTune"[^]*Fit Winter 2027 to your life[^]*name="tune-format"[^]*name="tune-reg"[^]*name="tune-work"[^]*Times you can’t take classes[^]*Breaks and days on campus/.test(run('viewWeek()')));
   check('“Looks good” folds the panel away', (() => { run('TQ.tuneOpen = false'); const ok = !/id="tqTune"/.test(run('viewWeek()')); return ok; })());
   run('TQ.draft = { ...tqDefaults(), format: "O" }; W.grid = { "M:2": "h" }; tqFinish()');
-  check('after the questions: the Current term page, with the answers applied', run('S.step === 3 && S.week && TQ.done && W.fmt === "online" && S.modes === "PHO"') === true && /<h1>Current term · Winter 2027/.test(run('viewWeek()')));
+  check('after the questions: the Next term page, with the answers applied', run('S.step === 3 && S.week && TQ.done && W.fmt === "online" && S.modes === "PHO"') === true && /<h1>Next term · Winter 2027/.test(run('viewWeek()')));
   check('the page has no answers box, only a note pointing to Settings; Settings has the answers, each editable', !/data-tqedit|Your answers/.test(run('viewWeek()')) && /class="note wkfoot"[^]*change it all in <b>Settings/.test(run('viewWeek()')) && /id="tqSettings"/.test(run('viewWeek()')) && (run('tqSettingsCard()').match(/data-tqedit=/g) || []).length === 5);
-  check('the tabs: Explore majors, Graduation Map, Current term, Advisor (Import DARS is the homepage, Settings sits in the top-right corner); Current term marked while open', (() => { const h = run('(() => { let h = ""; const nav = { set innerHTML(v) { h = v; } }; const q = document.querySelector; document.querySelector = s => s === "#nav" ? nav : q(s); paintHeader(); document.querySelector = q; return h; })()'); const labels = (h.match(/>[^<]+<\/a>/g) || []).map(x => x.slice(1, -4)); return JSON.stringify(labels) === JSON.stringify(['Explore majors', 'Graduation Map', 'Current term', 'Advisor']) && /href="#plan\/current-term" aria-current="page"/.test(h) && !/href="#plan\/map" aria-current/.test(h); })());
+  check('the tabs: Explore majors, Graduation Map, Next term, Advisor (Import DARS is the homepage, Settings sits in the top-right corner); Next term marked while open', (() => { const h = run('(() => { let h = ""; const nav = { set innerHTML(v) { h = v; } }; const q = document.querySelector; document.querySelector = s => s === "#nav" ? nav : q(s); paintHeader(); document.querySelector = q; return h; })()'); const labels = (h.match(/>[^<]+<\/a>/g) || []).map(x => x.slice(1, -4)); return JSON.stringify(labels) === JSON.stringify(['Explore majors', 'Graduation Map', 'Next term', 'Advisor']) && /href="#plan\/current-term" aria-current="page"/.test(h) && !/href="#plan\/map" aria-current/.test(h); })());
   check('Settings is its own link in the top-right corner, after the tabs, and tab labels never wrap', (() => { const h = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); return /<nav class="nav" id="nav"[^>]*><\/nav>\s*<a class="navset" id="navSet" href="#plan\/settings">/.test(h) && /\.nav a\{white-space:nowrap/.test(h) && /\.navset\{[^}]*white-space:nowrap/.test(h); })());
   check('Import DARS is the homepage: the logo and #home open it, and it keeps the sample DARS and Explore majors links', /class="logo" href="#plan"/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')) && /X.on = false; go\(1\);/.test(fs.readFileSync(path.join(ROOT, 'hub.js'), 'utf8')) && /Try a sample DARS[^]*Explore majors without a DARS/.test(run('viewUpload()')));
   check('the homepage shows on first load at #plan too (it used to come up blank), with Try a sample DARS and Explore majors both on it', fs.readFileSync(path.join(ROOT, 'hub.js'), 'utf8').includes("if (h === routeOf() && $('#view') && $('#view').innerHTML) return;") && /id="sample">Try a sample DARS<\/button>[\s\S]*id="explore">Explore majors without a DARS/.test(run('viewUpload()')));
@@ -642,6 +642,11 @@ console.log('Current term questions, Settings without a DARS, saving and loading
     run('QT.stop()'); }
   check('Explore majors is organized by field: clickable field buttons, the list grouped under field headings, search still works inside a field', (() => { run('X.title = null; X.q = ""; X.field = "all"'); const h = run('viewExplore()'); run('X.field = "business"'); const b = run('exploreList()'); run('X.q = "fin"'); const s = run('exploreList()'); run('X.q = ""; X.field = "all"'); return /data-xfield="business"/.test(h) && /id="xf-arts"[^]*id="xf-business"/.test(h) && /Business Administration: Accounting/.test(b) && !/Anthropology/.test(b) && /Business Administration: Finance/.test(s) && !/Accounting/.test(s) && run('exploreMaps().every(m => exploreField(m.program) !== "other")'); })());
   check('the route is #plan/current-term', /current-term/.test(fs.readFileSync(path.join(ROOT, 'hub.js'), 'utf8')));
+  check('#plan/next-term and #plan/current-term both open the Next term page', (() => {
+    const hub = fs.readFileSync(path.join(ROOT, 'hub.js'), 'utf8');
+    vm.runInContext(hub.match(/function showRoute\(h, replace\) \{[^]*?\n\}/)[0], t.__ctx);
+    return run('(() => { const g = go, r = globalThis.routeOf, seen = []; go = (n, a, w) => seen.push(n + ":" + !!w); globalThis.routeOf = () => "#home"; const st = S.step; S.step = 1; showRoute("#plan/next-term", false); showRoute("#plan/current-term", false); go = g; globalThis.routeOf = r; S.step = st; return seen.join(","); })()') === '3:true,3:true';
+  })());
   check('the GPA calculator is set aside: no link to it, and #gpa opens the homepage', !/href="#gpa"/.test(run('viewReview()')) && /base === '#gpa' && GPA_ON/.test(fs.readFileSync(path.join(ROOT, 'hub.js'), 'utf8')) && /const GPA_ON = false;/.test(fs.readFileSync(path.join(ROOT, 'hub.js'), 'utf8')));
   // a change on the map, then export → wipe → import
   run('(() => { const m = buildMap(), it = m.items.find(i => i.code && !i.reg && m.placed.get(i.id) > 1); applyMove(it.id, tKey(m.terms[m.placed.get(it.id) - 1])); })()');
@@ -667,7 +672,7 @@ console.log('A registered class PSU processed as another course (fictional audit
   const row = run('(() => { const r = S.profile.rows.find(r => r.asCode === "FIN 218"); return r && { code: r.code, asCode: r.asCode }; })()');
   check('the row keeps both: FIN 218 (registered) and FIN 318 (what it counts as)', row && row.code === 'FIN 318' && row.asCode === 'FIN 218', JSON.stringify(row));
   check('the map shows FIN 218 and says PSU counts it as FIN 318', run('buildMap().items.some(i => i.reg && /^FIN 218 — /.test(i.label) && /counts it as FIN 318/.test(i.sub))') === true && /<b>FIN 218<\/b><small>[^<]*counts as FIN 318/.test(run('viewMap()')));
-  check('the Current term page looks up FIN 218’s sections, not FIN 318’s', (() => { const cs = run('wkCourses().map(c => c.code)'); return cs.includes('FIN 218') && !cs.includes('FIN 318'); })());
+  check('the Next term page looks up FIN 218’s sections, not FIN 318’s', (() => { const cs = run('wkCourses().map(c => c.code)'); return cs.includes('FIN 218') && !cs.includes('FIN 318'); })());
   check('a class PSU processed under its new number keeps working (EC 202 → EC 202Z counts as EC 202Z)', run('S.profile.rows.some(r => r.code === "EC 202Z")') === true);
   analyze(t, t.SAMPLE);
 }
@@ -703,12 +708,12 @@ console.log('Feedback by email (helper) and the advisor-agreement ask');
   check('the PDF footer fits the 504 pt line at its font size, with room for “Page 99 of 99”', W === 504 && f.x === L && fw > 0 && L + fw + 12 + pw <= L + W, `footer ${fw.toFixed(1)} pt + page ${pw.toFixed(1)} pt of ${W}`);
 }
 
-console.log('Current term: map colors and placeholders');
+console.log('Next term: map colors and placeholders');
 { const run = js => vm.runInContext(js, t.__ctx);
   run('Object.assign(M, M_BLANK())'); analyze(t, t.SAMPLE);
   run('M.holders.push({ id: "ph:t1", type: "internship", name: "Test internship", term: tKey(buildMap().terms[0]), cr: 4 })');
   check('each class keeps its Graduation Map color', run('wkCourses().filter(c => c.code && c.it).every(c => wkColor(c) === KIND[c.it.kind][1])') === true);
-  check('a placeholder in the next-term box shows on the Current term page, dotted, with no class times', /class="wkrow wkhold"[^>]*>.*Test internship/.test(run('wkHoldersHTML()')) && !run('wkCourses().some(c => c.label === "Test internship")'));
+  check('a placeholder in the next-term box shows on the Next term page, dotted, with no class times', /class="wkrow wkhold"[^>]*>.*Test internship/.test(run('wkHoldersHTML()')) && !run('wkCourses().some(c => c.label === "Test internship")'));
   run('Object.assign(M, M_BLANK())');
 }
 
@@ -749,7 +754,7 @@ console.log('Finding your way: map next steps, legend, badges, Settings (sample 
   run('Object.assign(M, M_BLANK())');
 }
 
-console.log('Finding your way: Current term and Explore majors (sample DARS)');
+console.log('Finding your way: Next term and Explore majors (sample DARS)');
 { const run = js => vm.runInContext(js, t.__ctx);
   run('Object.assign(M, M_BLANK())'); analyze(t, t.SAMPLE); run('buildMap(); W.sel = 0; W.memo = null');
   const n = run('wkBuild().sols.length');

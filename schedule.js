@@ -1,5 +1,5 @@
 /* =====================================================================
-   CURRENT TERM (weekly schedule builder) · #plan/current-term
+   NEXT TERM (weekly schedule builder) · #plan/current-term
    Opened from the big button on the Graduation Map's next-term box. First a
    few questions in a pop-up (format, which classes, what else takes your
    time, the can't / prefer-not times, breaks and days), then this page.
@@ -47,7 +47,7 @@ const wkMin = t => /^\d{3,4}$/.test(t || '') ? +String(t).slice(0, -2) * 60 + +S
 const wkClock = m => clock(`${Math.floor(m / 60)}${String(m % 60).padStart(2, '0')}`);
 const wkDayName = d => DAY_NAMES[d] || d;
 
-/* ---------- the term questions: asked before the Current term page, one per screen (same pop-up style as setup.js) ---------- */
+/* ---------- the term questions: asked before the Next term page, one per screen (same pop-up style as setup.js) ---------- */
 // Answers live in memory only (privacy rule). Times can be saved in this browser by an explicit click on the page.
 const TQ = { done: false, step: 0, a: null, draft: null, mode: 'first' };   // mode 'edit': one answer changed from Settings
 const TQ_FMT = { P: 'inperson', O: 'online', H: 'hybrid' };
@@ -124,7 +124,7 @@ function tqDraw() {
     TQ.step++; tqDraw();
   };
 }
-// The Current term page opens straight to schedules built on sensible defaults; on the first visit this panel sits on
+// The Next term page opens straight to schedules built on sensible defaults; on the first visit this panel sits on
 // top of them, and every change rebuilds the schedules below right away. "Looks good" folds it away (Settings keeps it all).
 function tqTuneCard() {
   if (!TQ.tuneOpen) return '';
@@ -187,12 +187,12 @@ function tqAnswerText(q, a) {
   if (q.id === 'format' && a.format === 'other') return `Only ${MODE_PICK.filter(([m]) => a.fmt.includes(m)).map(([, l]) => l.toLowerCase()).join(' or ')}`;
   return (q.opts.find(x => x[0] === a[q.id]) || ['', '—'])[1];
 }
-// Settings: the term answers, each one editable (the Current term page only shows them)
+// Settings: the term answers, each one editable (the Next term page only shows them)
 function tqSettingsCard() {
   if (!S.profile || !wkTerm()) return '';
   const t = termName(wkTerm());
-  if (!TQ.a) return `<p class="small setnote">Your ${t} class-time preferences show here once you plan them in <a href="#plan/current-term">Current term</a>.</p>`;
-  return `<div class="card"><h2 class="h2">Current term · ${t}</h2><dl class="ssum">${tqQuestions().map((q, i) => `<div><dt>${esc(q.q)}</dt><dd>${esc(tqAnswerText(q, TQ.a))}</dd><button class="tlink" data-tqedit="${i}" aria-label="Edit: ${esc(q.q)}">Edit</button></div>`).join('')}</dl><div><button class="btn soft" id="tqGo">Open Current term</button></div></div>`;
+  if (!TQ.a) return `<p class="small setnote">Your ${t} class-time preferences show here once you plan them in <a href="#plan/current-term">Next term</a>.</p>`;
+  return `<div class="card"><h2 class="h2">Next term · ${t}</h2><dl class="ssum">${tqQuestions().map((q, i) => `<div><dt>${esc(q.q)}</dt><dd>${esc(tqAnswerText(q, TQ.a))}</dd><button class="tlink" data-tqedit="${i}" aria-label="Edit: ${esc(q.q)}">Edit</button></div>`).join('')}</dl><div><button class="btn soft" id="tqGo">Open Next term</button></div></div>`;
 }
 function bindTqSettings() {
   const st = $('#tqStart'); if (st) st.onclick = () => go(3, false, true);
@@ -200,7 +200,7 @@ function bindTqSettings() {
   document.querySelectorAll('[data-tqedit]').forEach(b => b.onclick = () => tqOpen(+b.dataset.tqedit, 'edit'));
 }
 // the page's right column: the answers at a glance (they're changed in Settings), and saving the times in this browser
-// the foot of the Current term page: answers live in Settings, so the page only says where to change them
+// the foot of the Next term page: answers live in Settings, so the page only says where to change them
 function tqFootNote(r) {
   const a = TQ.a || tqDefaults(), cr = (r.courses || []).reduce((s, c) => s + (c.cr || 0), 0);
   const heavy = workList(a).includes('full') && cr >= 16 ? ` A full-time job plus ${cr} credits is a very heavy week: you can move a class to a later term on your Graduation Map.` : '';
@@ -473,7 +473,7 @@ function wkSeatNote(term) {
 function viewWeek() {
   const P = S.profile, r = wkBuild(), C = campus(), term = termName(r.term);
   const sol = r.sols[Math.min(W.sel, r.sols.length - 1)];
-  const head = `<div class="head"><div><h1>Current term · ${term}</h1><p>${esc(P.major || 'Your program')} · the classes in your Graduation Map’s ${term} box · sections from PSU’s Class Schedule</p></div>
+  const head = `<div class="head"><div><h1>Next term · ${term}</h1><p>${esc(P.major || 'Your program')} · the classes in your Graduation Map’s ${term} box · sections from PSU’s Class Schedule</p></div>
    <div class="ctrls"><button class="btn ghost" id="wkBack">← Back to my map</button>${TQ.tuneOpen && sol ? `<button class="btn soft" id="wkJump">See your ${r.sols.length > 1 ? r.sols.length + ' schedules' : 'schedule'} ↓</button>` : ''}</div></div>`;
   const asOf = r.asOf ? `Sections updated ${esc(fmtAsOf(r.asOf))}` : 'Section data date unknown';
   const live = `<a href="${C.scheduleUrl}" target="_blank" rel="noopener">PSU’s live Class Schedule ↗</a>`;

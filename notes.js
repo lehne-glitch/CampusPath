@@ -181,7 +181,7 @@ function svgWeek(sol) {
   })).join('');
   return `<figure class="pfig"><svg class="pgfx" viewBox="0 0 ${W} ${(top + H + 4).toFixed(0)}" role="img" aria-label="Weekly calendar of next term’s classes">${grid}<rect x="${L}" y="${top}" width="${W - L}" height="${H.toFixed(1)}" fill="none" stroke="#111"/>${boxes}</svg></figure>`;
 }
-// next term: the sections picked on the Current term tab (built here if the student answered the term questions)
+// next term: the sections picked on the Next term tab (built here if the student answered the term questions)
 function advWeek() {
   if (typeof wkCurrent !== 'function') return null;
   if (!wkCurrent() && typeof TQ === 'object' && TQ.done) { try { wkBuild(); } catch (e) { /* no schedule: the section says so */ } }
@@ -221,12 +221,12 @@ function viewAdvising() {
      <p><b>Path:</b> ${esc(pl.chosen)}</p><p class="psmall">${esc(pl.others)}</p>${M.target ? `<p>I need to graduate by <b>${esc(M.target)}</b>${m.gradIdx > m.targetIdx ? ', and this path runs past it' : ', and this path meets it'}.</p>` : ''}${noteOf('plan') ? `<p class="pnote"><b>My note on the whole plan:</b> ${esc(noteOf('plan'))}</p>` : ''}</section>
 
     <section class="pblock"><h2><span class="pnum">2</span> Next term: ${esc(tKey(next))} registration</h2>
-     ${wk ? `<p class="psmall">The sections I picked on CampusPath’s Current term page${wk.asOf ? `, class schedule as of ${esc(wk.asOf)}` : ''}. Seats change quickly: confirm in PSU’s Class Schedule before registering.</p>
+     ${wk ? `<p class="psmall">The sections I picked on CampusPath’s Next term page${wk.asOf ? `, class schedule as of ${esc(wk.asOf)}` : ''}. Seats change quickly: confirm in PSU’s Class Schedule before registering.</p>
      <div class="pcrn"><span>CRNs to register</span><b>${esc(wk.crns.join('  ·  '))}</b><span>${wk.credits} credits</span></div>
      ${svgWeek(wk.sol)}
      <table class="psec"><thead><tr><th>Class</th><th>Type</th><th>CRN</th><th>Days and time</th><th>Format</th><th>Instructor</th></tr></thead><tbody>${wk.rows.map(x => `<tr><td><b>${esc(x.code)}</b><span class="psub">${esc(x.title)}</span></td><td>${esc(x.type)}</td><td>${esc(x.crn)}</td><td>${esc(x.when)}</td><td>${esc(x.fmt)}</td><td>${esc(x.who)}</td></tr>`).join('')}</tbody></table>
      ${wk.left.length ? `<p class="psmall"><b>Not scheduled yet:</b> ${esc(wk.left.join(' '))}</p>` : ''}`
-     : `<p class="psmall">No class times picked for ${esc(tKey(next))} yet.<span class="noprint"> Open the <a href="#plan/current-term">Current term</a> tab to pick sections; they’ll show here with their CRNs.</span></p>`}
+     : `<p class="psmall">No class times picked for ${esc(tKey(next))} yet.<span class="noprint"> Open the <a href="#plan/current-term">Next term</a> tab to pick sections; they’ll show here with their CRNs.</span></p>`}
      ${nextHold.length ? `<p class="psmall"><b>Also this term (no class times):</b> ${nextHold.map(i => `${esc(holderType(i.holder.type).label)}: ${esc(i.holder.name)}, ${i.cr} credits`).join('; ')}</p>` : ''}</section>
 
     <section class="pblock"><h2><span class="pnum">3</span> Graduation map, term by term</h2>
@@ -401,7 +401,7 @@ function advPdf() {
   const wk = D.week;
   if (wk) {
     const wg = WEEK(wk.sol);
-    group([H2(`Next term: ${D.nextName} registration`, 2), P(`The sections I picked on CampusPath's Current term page${wk.asOf ? `, class schedule as of ${wk.asOf}` : ''}. Seats change quickly: confirm in PSU's Class Schedule before registering.`, { size: 9, color: MUTED, gap: 6 }), CRNBOX(wk), ...(wg ? [wg] : [])]);
+    group([H2(`Next term: ${D.nextName} registration`, 2), P(`The sections I picked on CampusPath's Next term page${wk.asOf ? `, class schedule as of ${wk.asOf}` : ''}. Seats change quickly: confirm in PSU's Class Schedule before registering.`, { size: 9, color: MUTED, gap: 6 }), CRNBOX(wk), ...(wg ? [wg] : [])]);
     group([SECROW(null, true), ...wk.rows.map(x => SECROW(x))]);        // the sections table stays on one page when it fits
     if (wk.left.length) place(P(`Not scheduled yet: ${wk.left.join(' ')}`, { size: 9, color: MUTED }));
   } else section(`Next term: ${D.nextName} registration`, [P(`No class times picked for ${D.nextName} yet.`, { size: 9.5, color: MUTED })], 2);

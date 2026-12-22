@@ -1003,20 +1003,20 @@ const GLOWS = { 1: [['glow-a1', -1000, -360, 960, 880], ['glow-a2', 20, -320, 96
 GLOWS[4] = GLOWS[3];
 const inFlow = () => !S.hub && !(typeof X === 'object' && X.on) && !(typeof G === 'object' && G.on);       // the DARS flow (not the hub, Explore majors or the GPA calculator)
 function paintGlows() { $('#glows').innerHTML = GLOWS[inFlow() ? S.step : 1].map(([f, x, y, w, h]) => `<img src="assets/${f}.svg" width="${w}" height="${h}" alt="" style="left:calc(50% + ${x}px);top:${y}px">`).join(''); }
-// the tabs: Explore majors · Graduation Map · Current term · Advisor, with Settings on its own in the top-right corner
+// the tabs: Explore majors · Graduation Map · Next term · Advisor, with Settings on its own in the top-right corner
 // (#navSet). Import DARS is the homepage (the logo),
-// not a tab. The map, Current term and Advisor open once a DARS is loaded; Explore majors (with its interest quiz) needs none
-// (Current term comes after the map: move classes between terms first, then plan next term’s sections); Settings always opens, to load a saved plan
+// not a tab. The map, Next term and Advisor open once a DARS is loaded; Explore majors (with its interest quiz) needs none
+// (Next term comes after the map: move classes between terms first, then plan next term’s sections); Settings always opens, to load a saved plan
 function paintHeader() {
   const nav = $('#nav'); if (!nav) return;
   const P = S.profile, canMap = !!(P && P.nextTerm && (P.earned != null || P.year != null)), cur = inFlow() ? S.step : 0;
-  const items = [['#explore-majors', 'Explore majors', typeof X === 'object' && X.on, true], ['#plan/map', 'Graduation Map', cur === 4 && !S.advising, canMap], ['#plan/current-term', 'Current term', cur === 3, canMap], ['#plan/advising', 'Advisor', cur === 4 && !!S.advising, canMap]];
+  const items = [['#explore-majors', 'Explore majors', typeof X === 'object' && X.on, true], ['#plan/map', 'Graduation Map', cur === 4 && !S.advising, canMap], ['#plan/current-term', 'Next term', cur === 3, canMap], ['#plan/advising', 'Advisor', cur === 4 && !!S.advising, canMap]];
   const st = $('#navSet'); if (st && st.setAttribute) { if (cur === 2) st.setAttribute('aria-current', 'page'); else st.removeAttribute('aria-current'); }
   nav.innerHTML = items.map(([h, l, on, ok]) => `<a href="${h}"${on ? ' aria-current="page"' : ''}${ok ? '' : ' aria-disabled="true" tabindex="-1"'}>${l}</a>`).join('');
 }
 function go(n, advising, week) {
   // never plan from a guess: next-term planning needs the term; the map also needs earned credits or standing
-  // the Current term page: no questions first. It opens on schedules built from sensible defaults, with the
+  // the Next term page: no questions first. It opens on schedules built from sensible defaults, with the
   // “Fit it to your life” panel on top the first time (schedule.js)
   if (n === 3 && week && typeof TQ === 'object' && !TQ.done && S.profile && S.profile.nextTerm) { if (!TQ.a) TQ.a = tqDefaults(); TQ.a.work = workList(TQ.a); tqApply(TQ.a); TQ.done = true; TQ.tuneOpen = true; }
   if (n === 3 && !week) n = 4;                                                       // the standalone term planner is gone: each term opens from the map
