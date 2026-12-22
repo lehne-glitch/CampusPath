@@ -1032,8 +1032,12 @@ function go(n, advising, week) {
 function initMapFor() { if (S.mapFor === S.profile) return; if (S.keepMap) { Object.assign(M, M_BLANK(), S.keepMap); offMemo.clear(); S.keepMap = null; toast('Kept your map changes'); } else loadMapPrefs(); S.mapFor = S.profile; }
 const bind = [];
 // hub.js draws the hub and keeps the URL hash in step (syncHash); viewMap lives in map.js, the helper in helper.js
+// the screen render() last drew: a new one fades in (index.html #view.cp-enter); a re-render of the same screen doesn't
+let shownScreen = null;
 function render() {
   paintHeader(); paintGlows();
+  const screen = [S.hub, typeof X === 'object' && X.on && (X.title || ''), typeof G === 'object' && G.on, S.step, S.advising, S.week].join('|'), view = $('#view');
+  if (screen !== shownScreen && view && view.classList) { view.classList.remove('cp-enter'); void view.offsetWidth; view.classList.add('cp-enter'); shownScreen = screen; }
   if (S.hub) { $('#view').innerHTML = viewHub(); bindHub(); }
   else if (typeof X === 'object' && X.on) { $('#view').innerHTML = viewExplore(); bindExplore(); }
   else if (typeof G === 'object' && G.on) { $('#view').innerHTML = viewGpa(); bindGpa(); }   // GPA calculator (gpa.js)

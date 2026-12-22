@@ -706,7 +706,11 @@ console.log('Feedback by email (helper) and the advisor-agreement ask');
   check('“Copy as text” ends with the same final sentence', run('advisingText()').endsWith('\n\n' + FINAL));
   { const css = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), pr = (css.match(/@media print\{[^]*?\n\}/) || [''])[0];
     check('the ask line is hidden on screen (the “Did your advisor agree?” card follows it) and shows in print', /\n\.printonly\{display:none\}\n/.test(css) && /\.printonly\{display:block\}/.test(pr));
-    check('the site footer is hidden in print: the printout has its own closing line', /[,\s]\.sitefoot\{display:none !important\}/.test(pr)); }
+    check('the site footer is hidden in print: the printout has its own closing line', /[,\s]\.sitefoot\{display:none !important\}/.test(pr));
+    const rm = (css.match(/@media \(prefers-reduced-motion:reduce\)\{\n[^]*?\n\}/) || [''])[0];
+    check('motion: a new screen fades in, modals scale from .98, buttons squeeze to .97 when pressed, folds turn their chevron', /#view\.cp-enter\{animation:cpEnter \.18s ease-out\}/.test(css) && /@keyframes cpPop\{from\{opacity:0;transform:scale\(\.98\)\}/.test(css) && /:active\{transform:scale\(\.97\)\}/.test(css) && /details\[open\]>summary::before\{transform:rotate\(45deg\)\}/.test(css) && !/\.mitem[^{,]*:active/.test(css));
+    check('motion: the reduced-motion block turns off every new animation, the press squeeze and the chevron turn', ['#view.cp-enter', '.scrim .modal', '.toast', '.mitem.settle'].every(s => rm.includes(s)) && /\{animation:none\}/.test(rm) && /details>summary::before\{transition:none\}/.test(rm) && /\.nav a:active[^{]*\{transform:none\}/.test(rm) && /\*,\*::before,\*::after\{animation-duration:\.01ms!important/.test(rm), rm);
+    check('motion: render() marks only a change of screen, so typing and dragging never replay it', /if \(screen !== shownScreen[^\n]*classList\.add\('cp-enter'\)/.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'))); }
   // the PDF as a reader shows it: each page's text runs, in drawing order
   const pdf = run('(() => { let s = ""; for (const c of advPdf()) s += String.fromCharCode(c); return s; })()');
   const pages = [...pdf.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map(m => [...m[1].matchAll(/BT \/(F\d) ([\d.]+) Tf [\d. ]+ rg ([\d.]+) ([\d.]+) Td \(((?:\\.|[^\\)])*)\) Tj ET/g)]

@@ -499,16 +499,29 @@ a.hcard:hover{text-decoration:none;border-color:var(--purple);background:var(--p
  ol.nextsteps li::before{grid-row:1 / span 2}ol.nextsteps li .small{grid-column:2;margin-top:-10px}
 }
 /* ===== Motion (8): quick, quiet feedback; prefers-reduced-motion turns it all off ===== */
-.btn,.pill,.qpill,.otab,.nav a,.navset,.mitem,.mopen,.mhold,.tlink,.chip,.hbtn{transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease,transform .12s ease}
-.btn:active:not(:disabled),.pill:active,.qpill:active,.otab:active,.hbtn:active{transform:translateY(1px)}
+/* hover: colors ease in over 150ms; press: a quick 80ms squeeze on buttons, pills and tabs (never on a map class, which drags) */
+.btn,.pill,.qpill,.otab,.nav a,.navset,.mitem,.mopen,.mhold,.tlink,.chip,.hbtn{transition:background-color .15s ease-out,border-color .15s ease-out,color .15s ease-out,box-shadow .15s ease-out,transform .08s ease-out}
+.btn:active:not(:disabled),.pill:active,.qpill:active,.otab:active,.nav a:active,.navset:active,.hbtn:active{transform:scale(.97)}
 .pill:hover:not(.on){background:var(--brand-tint);color:var(--brand-strong)}.btn.soft:hover{background:#e3ebd0}.otab:hover:not(.on){border-color:var(--brand)}
 .mitem:hover{box-shadow:0 2px 8px rgba(20,30,20,.10)}.mopen:hover,.mhold:hover{border-color:var(--brand);background:var(--brand-tint)}
 @keyframes cpRise{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
-@keyframes cpPop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes cpPop{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
+@keyframes cpEnter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @keyframes cpFade{from{opacity:0}to{opacity:1}}
 @keyframes cpSettle{0%{transform:scale(.97);box-shadow:0 0 0 3px var(--brand)}100%{transform:none;box-shadow:0 0 0 0 transparent}}
-.toast{animation:cpRise .2s ease-out}.scrim{animation:cpFade .15s ease-out}.scrim .modal{animation:cpPop .2s ease-out}.mitem.settle{animation:cpSettle .45s ease-out}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.toast{animation:cpRise .2s ease-out}.scrim{animation:cpFade .16s ease-out}.scrim .modal{animation:cpPop .16s ease-out}.mitem.settle{animation:cpSettle .45s ease-out}
+/* a new screen (a route change, set in render()) fades in and rises 5px; re-renders of the same screen don't move */
+#view.cp-enter{animation:cpEnter .18s ease-out}
+/* folds: a chevron that turns as the fold opens */
+details>summary{list-style:none}details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"";display:inline-block;width:6px;height:6px;margin:0 10px 2px 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s ease-out;vertical-align:middle}
+details[open]>summary::before{transform:rotate(45deg)}
+@media (prefers-reduced-motion:reduce){
+ #view.cp-enter,.scrim,.scrim .modal,.toast,.mitem.settle{animation:none}
+ .btn,.pill,.qpill,.otab,.nav a,.navset,.mitem,.mopen,.mhold,.tlink,.chip,.hbtn,details>summary::before{transition:none}
+ .btn:active:not(:disabled),.pill:active,.qpill:active,.otab:active,.nav a:active,.navset:active,.hbtn:active{transform:none}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
 /* ===== First screen (9, 10): try the sample beside Continue; the paste box reads as empty ===== */
 .firstacts{gap:10px;flex-wrap:wrap}.samplemsg{margin:0}.samplemsg .chip{margin-right:6px}
 #darsText::placeholder{font-family:"Open Sans",sans-serif;font-size:14px;color:var(--muted)}

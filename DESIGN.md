@@ -78,9 +78,18 @@ On phones, every control has a touch target at least 44 px tall: buttons, pills,
 
 ## Motion
 
-- There is one kind of motion: short ease-out transitions on map terms, starting from a visible default.
-- `prefers-reduced-motion` turns transitions off.
-- Content never waits on an animation.
+Motion is quick, quiet and ease-out. It confirms an action and never decorates.
+
+- **Hover:** background, border and text colors change over 150 ms.
+- **Press:** buttons, pills and tabs scale to .97 for 80 ms. Classes on the map don't, because they drag.
+- **New screen:** when the route changes, `#view` fades in and rises 5 px over 180 ms (`cp-enter`, added in `render()`). Re-rendering the same screen, like typing or dragging, doesn't replay it.
+- **Modals:** the scrim fades in, and the dialog fades in and scales from .98 to 1 over 160 ms.
+- **Toasts:** slide up and fade in over 200 ms.
+- **Folds:** a `<details>` chevron turns as it opens.
+- **Map:** a dropped class settles into its term, and "show me" flashes the next class to choose.
+- There's no bounce, and nothing moves while you drag or type.
+- Every element's resting style is visible. Content never waits on an animation.
+- `prefers-reduced-motion: reduce` turns all of it off.
 
 ## Copy
 
