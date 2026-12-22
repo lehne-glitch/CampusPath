@@ -635,5 +635,23 @@ console.log('Finding your way: map next steps, legend, badges, Settings (sample 
   run('Object.assign(M, M_BLANK())');
 }
 
+console.log('Finding your way: Current term and Explore majors (sample DARS)');
+{ const run = js => vm.runInContext(js, t.__ctx);
+  run('Object.assign(M, M_BLANK())'); analyze(t, t.SAMPLE); run('buildMap(); W.sel = 0; W.memo = null');
+  const n = run('wkBuild().sols.length');
+  run('TQ.tuneOpen = true'); const open = run('viewWeek()');
+  check('with the questions open, a button jumps straight to the ready schedules', n > 0 && new RegExp('id="wkJump"[^>]*>See your ' + (n > 1 ? n + ' schedules' : 'schedule') + ' ↓<').test(open) && /class="card wkres" id="wkRes"/.test(open), (open.match(/id="wkJump"[^<]*/) || ['no button, ' + n + ' schedules'])[0]);
+  check('“Looks good” says it hides the questions', /id="tqDone"[^>]*title="Hide these questions[^"]*"/.test(open) || /title="Hide these questions[^"]*"[^>]*id="tqDone"/.test(open));
+  run('TQ.tuneOpen = false'); check('with the questions folded away, no jump button (the schedules are already on top)', !/id="wkJump"/.test(run('viewWeek()')));
+  // Explore majors: going back from a major's plan (← All majors or the browser's Back, both through exploreShow) returns to where you were
+  run('var __st = []; scrollTo = (x, y) => __st.push(y); scrollY = 0; X.on = true; exploreShow(null)');
+  const T = run('exploreMaps().find(m => /^Psychology/.test(m.title)).title');
+  run('scrollY = 4532; exploreShow(' + JSON.stringify(T) + '); scrollY = 0');
+  check('opening a major’s plan starts at its top', run('X.title') === T && run('__st[__st.length - 1]') === 0);
+  run('exploreShow(null)');
+  check('going back to all majors returns to where you were in the list', run('X.title') === null && run('__st[__st.length - 1]') === 4532, run('JSON.stringify(__st)'));
+  run('scrollTo = () => {}; X.on = false; Object.assign(M, M_BLANK())');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
