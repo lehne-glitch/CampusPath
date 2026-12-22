@@ -111,15 +111,15 @@ function advSources() {
 }
 function advLabel(i) {
   if (i.reg) return 'Registered';
-  if (i.holder) return i.reqName ? `Placeholder · pending: may count toward ${i.reqName}` : 'Placeholder';
+  if (i.holder) return 'Placeholder';
   const st = slotState(i);
-  return st === 'open' ? 'Choose a class · not chosen yet' : st === 'suggested' ? 'Suggested by CampusPath' : st === 'picked' ? 'My choice' : '';
+  return st === 'open' ? 'To choose' : st === 'suggested' ? 'Suggested' : st === 'picked' ? 'My choice' : '';
 }
-function advRow(i) {
+function advRow(i, tagged = true) {
   const c = i.code && course(i.code), lab = advLabel(i), note = i.holder ? i.holder.note : noteOf('item:' + i.id);
   const name = i.holder ? `${holderType(i.holder.type).label}: ${i.holder.name}` : slotState(i) === 'open' ? slotName(i) : itemTitle(i);
   const sub = i.holder ? '' : slotState(i) === 'open' ? slotNeed(i) : c ? c.t : (i.sub || '');
-  return `<tr><td><b>${esc(name)}</b>${sub ? `<span class="psub">${esc(sub)}</span>` : ''}${note ? `<span class="pnote"><b>Note:</b> ${esc(note)}</span>` : ''}</td><td>${lab ? `<span class="ptag">${esc(lab)}</span>` : ''}</td><td class="pcr">${slotState(i) === 'open' ? '≈' : ''}${i.cr}</td></tr>`;
+  return `<tr><td><b>${esc(name)}</b>${sub ? `<span class="psub">${esc(sub)}</span>` : ''}${note ? `<span class="pnote"><b>Note:</b> ${esc(note)}</span>` : ''}</td>${tagged ? `<td>${lab ? `<span class="ptag">${esc(lab)}</span>` : ''}</td>` : ''}<td class="pcr">${slotState(i) === 'open' ? '≈' : ''}${i.cr}</td></tr>`;
 }
 /* ---------- the Advisor tab: one page for the student and for the advisor ----------
    Read top to bottom: At a glance → next term's registration → the graduation map → what to discuss → the advisor's
@@ -194,20 +194,22 @@ function viewAdvising() {
   const term = (t, k) => {
     const list = m.items.filter(i => m.placed.get(i.id) === k), key = tKey(t), open = m.open[k], tn = noteOf('term:' + key);
     if (!list.length && !open && !tn) return '';
+    const tagged = list.some(i => advLabel(i));
     return `<section class="pterm"><h3>${key}${k === 0 ? ' · next term' : ''}${k === Math.max(0, m.gradIdx) ? ' · graduation term' : ''} <span>${m.used[k] + open} credits${open ? ` (${open} open for electives)` : ''}</span></h3>${tn ? `<p class="pnote"><b>Note:</b> ${esc(tn)}</p>` : ''}
-     <table><thead><tr><th>Class</th><th>Status</th><th class="pcr">Cr.</th></tr></thead><tbody>${list.map(advRow).join('')}${open ? `<tr class="popen"><td>Open credits: electives, a minor, or anything you choose</td><td></td><td class="pcr">${open}</td></tr>` : ''}</tbody></table></section>`;
+     <table><thead><tr><th>Class</th>${tagged ? '<th>Status</th>' : ''}<th class="pcr">Cr.</th></tr></thead><tbody>${list.map(i => advRow(i, tagged)).join('')}${open ? `<tr class="popen"><td>Open credits: electives, a minor, or anything you choose</td>${tagged ? '<td></td>' : ''}<td class="pcr">${open}</td></tr>` : ''}</tbody></table></section>`;
   };
   const ics = wk ? '<button class="btn soft" id="advIcs">Download my class schedule</button>' : '';
   return `<section class="wrap advwrap">${ADV_DEFS}
    <div class="card advsend noprint"><div><h1 style="margin:0">Send to your advisor</h1><p class="small" style="margin:6px 0 0">Everything your advisor needs on one page: where you stand, next term’s classes and CRNs, your graduation map, and your questions. Check it over below, then send it.</p></div>
+    <div class="note" style="background:var(--warning-bg)"><span>${ic('alert')}</span><span>${NOTE_HINT}</span></div>
     <ol class="advsteps">
      <li><b>Save it.</b><span class="acts"><button class="btn primary" id="advPdf">Download PDF (letter size)</button>${FRAMED ? '' : '<button class="btn soft" id="advPrint">Print</button>'}</span><span class="small">${FRAMED ? 'To print, open the PDF and print it from there.' : 'A letter-size PDF of everything below, to keep or attach.'}</span></li>
      <li><b>Email it.</b><span class="acts"><label class="sr" for="advTo">Your advisor’s email</label><input class="sinput" id="advTo" type="email" autocomplete="off" placeholder="Your advisor’s email" ><button class="btn soft" id="advMail">Open an email</button></span><span class="small">Opens your own email app with a short message. Attach the PDF you saved. CampusPath doesn’t send or keep anything.</span></li>
-     <li><b>Or paste it.</b><span class="acts"><button class="btn soft" id="advCopy">Copy as text</button>${ics}</span><span class="small">Copy as text pastes into an advising portal or a message. The class schedule file adds next term’s classes to your calendar.</span></li>
-    </ol><p class="small" style="margin:0">${NOTE_HINT}</p></div>
+     <li><b>Or paste it.</b><span class="acts"><button class="btn soft" id="advCopy">Copy as text</button>${ics}</span><span class="small">Copy as text pastes into an advising portal or a message.${ics ? ' The class schedule file adds next term’s classes to your calendar.' : ''}</span></li>
+    </ol></div>
    ${wk && typeof wkIcsNote === 'function' && wkIcsNote() ? `<div class="noprint">${wkIcsNote()}</div>` : ''}
    <article class="paper" aria-label="Graduation plan for advising">
-    <header class="phead"><h1>Graduation plan · draft for advising</h1><p>Prepared by the student with CampusPath on ${fmtDate(new Date().toISOString())}. A draft to discuss, not an official plan.</p></header>
+    <header class="phead"><h2 class="ptitle">Graduation plan · draft for advising</h2><p>Prepared by the student with CampusPath on ${fmtDate(new Date().toISOString())}. A draft to discuss, not an official plan.</p></header>
 
     <section class="pblock"><h2><span class="pnum">1</span> At a glance</h2>
      <dl class="pfacts">${advFacts().map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
@@ -232,14 +234,16 @@ function viewAdvising() {
     <section class="pblock"><h2><span class="pnum">4</span> To discuss</h2>
      <h3>Questions for my advisor (${qs.length})</h3>${qs.length ? `<ol>${qs.map(q => `<li>${esc(q.q)} <span class="psub">About: ${esc(q.about)}</span></li>`).join('')}</ol>` : '<p class="psmall">No questions in my notes yet. Any note that ends in “?” or starts with words like Ask, Check or Confirm shows up here.</p>'}
      <h3>Classes still to choose (${oc.length})</h3>${oc.length ? `<ul>${oc.map(i => `<li><b>${esc(slotName(i))}</b> (${esc(slotNeed(i))}), ${tKey(m.terms[m.placed.get(i.id)])}, about ${i.cr} credits</li>`).join('')}</ul>` : '<p class="psmall">None. Every requirement has a class.</p>'}
-     <h3>Placeholders (${holders.length})</h3>${holders.length ? `<ul>${holders.map(i => `<li><b>${esc(holderType(i.holder.type).label)}:</b> ${esc(i.holder.name)}, ${tKey(m.terms[m.placed.get(i.id)])}, ${i.cr} credits${i.reqName ? ` · <b>Pending:</b> I’d like it to count toward ${esc(i.reqName)}; please confirm` : ''}</li>`).join('')}</ul>` : '<p class="psmall">None.</p>'}
-     <h3>Pending claims (${claims.length})</h3>${claims.length ? `<p class="psmall">Things I said are done that my DARS doesn’t show yet. They’re left out of this plan.</p><ul>${claims.map(c => `<li><b>Pending:</b> ${esc(c.label)}</li>`).join('')}</ul>` : '<p class="psmall">None.</p>'}
+     <div${holders.length ? '' : ' class="pempty"'}><h3>Placeholders (${holders.length})</h3>${holders.length ? `<ul>${holders.map(i => `<li><b>${esc(holderType(i.holder.type).label)}:</b> ${esc(i.holder.name)}, ${tKey(m.terms[m.placed.get(i.id)])}, ${i.cr} credits${i.reqName ? ` · <b>Pending:</b> I’d like it to count toward ${esc(i.reqName)}; please confirm` : ''}</li>`).join('')}</ul>` : '<p class="psmall">None.</p>'}
+</div>
+     <div${claims.length ? '' : ' class="pempty"'}><h3>Pending claims (${claims.length})</h3>${claims.length ? `<p class="psmall">Things I said are done that my DARS doesn’t show yet. They’re left out of this plan.</p><ul>${claims.map(c => `<li><b>Pending:</b> ${esc(c.label)}</li>`).join('')}</ul>` : '<p class="psmall">None.</p>'}</div>
      ${notes.some(n => n.gone) ? `<h3>Other notes</h3><p class="psmall">About things that aren’t on this map right now.</p><ul>${notes.filter(n => n.gone).map(n => `<li><b>${esc(n.about)}:</b> ${esc(n.text)}</li>`).join('')}</ul>` : ''}</section>
 
     <section class="pblock padv"><h2><span class="pnum">5</span> Advisor’s notes</h2><p class="psmall">For the advisor to write on during the appointment.</p><div class="plines" aria-hidden="true">${'<i></i>'.repeat(7)}</div></section>
 
     <footer class="pfoot"><h2>Where the data comes from</h2><ul>${advSources().map(s => `<li>${esc(s)}</li>`).join('')}</ul><p><b>Your DARS and advisor have the final word.</b></p></footer>
-   </article></section>`;
+   </article>
+   <div class="card advsend advend noprint"><p class="small" style="margin:0"><b>Checked it over?</b> Save or copy it, then send it to your advisor.</p><span class="acts"><button class="btn primary" id="advPdf2">Download PDF (letter size)</button><button class="btn soft" id="advCopy2">Copy as text</button><button class="tlink" id="advToTop">Email it ↑</button></span></div></section>`;
 }
 function advisingText() {
   const P = S.profile, m = MAP || buildMap(), gl = advGlance(m), pl = advPaths(), notes = allNotes(m), qs = noteQuestions(notes), wk = advWeek(), L = [];
@@ -286,7 +290,7 @@ function advMailHref(to) {
 async function copyAdvising() {
   const text = advisingText();
   try { await navigator.clipboard.writeText(text); toast('Copied. Paste it into an email or your advising notes'); }
-  catch (e) { openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px "Open Sans",sans-serif">Copy as text</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="small" style="margin:0">Your browser didn’t allow copying here. Select the text below and copy it.</p><div class="form"><textarea readonly style="min-height:300px" aria-label="Plan as text">${esc(text)}</textarea></div>`); }
+  catch (e) { openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px 'Open Sans',sans-serif">Copy as text</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="small" style="margin:0">Your browser didn’t allow copying here. Select the text below and copy it.</p><div class="form"><textarea readonly style="min-height:300px" aria-label="Plan as text">${esc(text)}</textarea></div>`); }
 }
 /* ---------- the PDF: US Letter, built in the page (pdf.js) ----------
    The Claude artifact viewer runs pages in a sandbox that blocks the browser's print window and ordinary
@@ -457,6 +461,9 @@ async function saveAdvisingPdf() {
 }
 function bindAdvising() {
   $('#advPdf').onclick = saveAdvisingPdf;
+  const p2 = $('#advPdf2'); if (p2) p2.onclick = saveAdvisingPdf;
+  const c2 = $('#advCopy2'); if (c2) c2.onclick = copyAdvising;
+  const up = $('#advToTop'); if (up) up.onclick = () => { scrollTo({ top: 0, behavior: 'smooth' }); const to = $('#advTo'); if (to) to.focus({ preventScroll: true }); };
   const pr = $('#advPrint'); if (pr) pr.onclick = () => print();
   $('#advCopy').onclick = copyAdvising;
   const ml = $('#advMail'); if (ml) ml.onclick = () => { const to = $('#advTo').value.trim(); if (to && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { toast('That email address doesn’t look right'); return; } location.href = advMailHref(to); };

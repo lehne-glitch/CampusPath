@@ -1165,8 +1165,9 @@ bind[1] = () => {
 
 /* ---------- B · Review ---------- */
 function pcard(key, label, val, sub, state, accent) {
+  if (state === 'miss') accent = 'var(--red)';                                  // red means "not found", nothing else
   const st = { det: chip('Detected', 'ok'), est: chip('Estimated', 'warn'), miss: chip('Not found', 'bad'), edit: chip('Edited', 'violet') }[state];
-  return `<div class="card pcard"><div class="accent" style="background:${accent}"></div><div class="cap">${label}</div><div class="pval">${esc(val)}</div><div class="small">${esc(sub)}</div><div class="pfoot">${st}<button class="link" data-edit="${key}">Edit</button></div></div>`;
+  return `<div class="card pcard"><div class="accent" style="background:${accent}"></div><div class="cap">${label}</div><div class="pval">${esc(val)}</div><div class="small">${esc(sub)}</div><div class="pfoot">${st}<button class="tlink" data-edit="${key}" aria-label="Edit: ${label}">Edit</button></div></div>`;
 }
 function reqRows() {
   const out = [];
@@ -1193,7 +1194,7 @@ function viewReview() {
   const known = P.earned != null, earned = P.earned || 0, ip = P.ip || 0, needs = P.needs != null ? P.needs : known ? Math.max(0, total - earned - ip) : null;
   const minG = P.minGpa || C.defaults.gpa, w = n => Math.max(0, n / total * 100);
   const reqs = reqRows(), half = Math.ceil(reqs.length / 2);
-  const rrow = r => `<div class="reqrow"><span>${esc(r.label)}</span>${r.status === 'ok' ? chip('Complete', 'ok') : r.status === 'ip' ? chip('In progress', 'warn') : chip('Unfulfilled', 'bad')}</div>`;
+  const rrow = r => `<div class="reqrow"><span>${esc(r.label)}</span>${r.status === 'ok' ? chip('Complete', 'ok') : r.status === 'ip' ? chip('In progress', 'warn') : chip('Still needed', 'slate')}</div>`;
   const named = P.completed.filter(r => r.code), generic = P.completed.filter(r => !r.code);
   const doneChip = r => r.src === 'psu' ? chip(`${r.code} · ${r.grade}`) : chip(`${r.code} · ${r.src === 'AP' ? 'AP' : 'transfer'}`, 'violet');
   const genericCr = generic.reduce((s, r) => s + r.cr, 0);
@@ -1214,11 +1215,9 @@ function viewReview() {
      <div class="small">${esc(P.option ? `${P.option} option` : (P.programTitle && P.major ? P.programTitle : 'No option / concentration found'))}</div>
      <div class="seg" role="radiogroup" aria-label="Degree type">${['B.A.', 'B.S.'].map(d => `<button role="radio" aria-checked="${P.degree === d}" class="${P.degree === d ? 'on' : ''}" data-deg="${d}">${d === 'B.A.' ? 'B.A.' : 'B.S.'}<span>${d === 'B.A.' ? ' · Arts' : ' · Science'}</span></button>`).join('')}</div>
      <div class="small">${P.degreeEstimated ? `Your audit checks ${P.degreeBlock} requirements, so ${P.degree} requirements are estimated from PSU’s rules${P.degree === 'B.S.' ? ' (no second language)' : ''}. Confirm your degree with an advisor.` : P.degree === 'B.A.' ? 'B.A. includes a second language through 203.' : P.degree === 'B.S.' ? 'B.S. has no language requirement.' : 'Choose your degree type.'}${P.sections.some(s => s.subs.some(b => b.langDeficiency && !b.done)) ? ' Your DARS does list a second-language admission deficiency (two quarters, for example 101 and 102), which applies to any degree.' : ''}</div>
-     <div class="pfoot">${!P.major ? chip('Not found', 'bad') : P.degreeChoice ? chip('Set by you', 'violet') : P.degreeConflict ? chip('Check degree', 'warn') : chip('Detected', 'ok')}<button class="link" data-edit="program">Edit</button></div></div>
-    ${P.catalog ? pcard('catalog', 'Catalog year', P.catalog, `${P.catalog.slice(-4)}–${String(+P.catalog.slice(-4) + 1).slice(2)} Bulletin${P.programCode ? ' · ' + P.programCode : ''}`, f.catalogAnswered ? 'edit' : 'det', 'var(--red)')
+     <div class="pfoot">${!P.major ? chip('Not found', 'bad') : P.degreeChoice ? chip('Set by you', 'violet') : P.degreeConflict ? chip('Check degree', 'warn') : chip('Detected', 'ok')}<button class="tlink" data-edit="program" aria-label="Edit: Program / pathway">Edit</button></div></div>
+    ${P.catalog ? pcard('catalog', 'Catalog year', P.catalog, `${P.catalog.slice(-4)}–${String(+P.catalog.slice(-4) + 1).slice(2)} Bulletin${P.programCode ? ' · ' + P.programCode : ''}`, f.catalogAnswered ? 'edit' : 'det', 'var(--primary)')
       : pcard('catalog', 'Catalog year', 'Unknown', 'Not in your report. CampusPath’s course data is from the 2026–27 Bulletin.', 'miss', 'var(--red)')}
-   </div>
-   <div class="prow">
     ${pcard('classes', 'Classes taken', `${named.length} courses`, `${known ? earned : 'unknown'} cr. earned · ${ip} cr. in progress`, P.rows.length ? 'det' : 'miss', 'var(--purple)')}
     ${P.yearAuto == null && P.year == null ? `<div class="card pcard"><div class="accent" style="background:var(--primary)"></div><div class="cap">Class standing</div><div class="pval">Unknown</div>
      <div class="small">Your report didn’t list earned credits, so courses with standing rules are flagged “check yours.” Pick your standing if you know it.</div>
@@ -1227,16 +1226,16 @@ function viewReview() {
      <div class="small">${earned} earned credits${P.year < 3 ? ` · ${LEVELS[P.year + 1].toLowerCase()} at ${LEVEL_CR[P.year + 1]}` : ''}${ip && P.yearAuto < 3 && earned + ip >= LEVEL_CR[P.yearAuto + 1] ? ` · you’ll reach it once your ${ip} in-progress credits post` : ''}</div>
      <div class="seg" role="radiogroup" aria-label="Class standing">${LEVELS.map((l, i) => `<button role="radio" aria-checked="${P.year === i}" class="${P.year === i ? 'on' : ''}" data-year="${i}">${l.slice(0, 2)}<span>${l.slice(2)}</span></button>`).join('')}</div>
      <div class="pfoot">${P.year === P.yearAuto ? chip(P.earnedAnswered ? 'From your answer' : 'From earned credits', 'ok') : chip('Set by you', 'violet')}</div></div>`}
-    ${P.nextTerm ? pcard('term', P.planChoices && P.planChoices.length ? 'Planning' : 'Next term', termName(P.nextTerm), (P.regNow || []).length ? (isFresh(P) ? `Starting fresh, without your ${P.regNow.length} registered class${P.regNow.length > 1 ? 'es' : ''}` : `You’re registered for ${P.regNow.length} class${P.regNow.length > 1 ? 'es' : ''}`) : P.termSkipped ? `${termName(P.termSkipped)} classes have already started` : P.lastTerm ? `After your ${termName(P.lastTerm)} classes` : 'From your answer', f.termEdited ? 'edit' : P.lastTerm ? 'det' : 'edit', 'var(--red)')
+    ${P.nextTerm ? pcard('term', P.planChoices && P.planChoices.length ? 'Planning' : 'Next term', termName(P.nextTerm), (P.regNow || []).length ? (isFresh(P) ? `Starting fresh, without your ${P.regNow.length} registered class${P.regNow.length > 1 ? 'es' : ''}` : `You’re registered for ${P.regNow.length} class${P.regNow.length > 1 ? 'es' : ''}`) : P.termSkipped ? `${termName(P.termSkipped)} classes have already started` : P.lastTerm ? `After your ${termName(P.lastTerm)} classes` : 'From your answer', f.termEdited ? 'edit' : P.lastTerm ? 'det' : 'edit', 'var(--primary)')
       : pcard('term', 'Next term', 'Unknown', 'No class in your report has a term date. Use Edit to set it.', 'miss', 'var(--red)')}
    </div>
    <div class="card" style="display:flex;flex-direction:column;gap:14px">
-    <div class="ohead"><div><h2 class="h2">Your pathway</h2><div class="small">${esc(P.major || 'Program')}${P.degree ? ` (${P.degree})` : ''}${P.option ? ` → ${esc(P.option)} option` : ''}${(P.majors2 || []).length ? ` + ${P.majors2.map(m => esc(m.name)).join(', ')} (second major)` : ''} · ${total} credits to graduate</div></div>${needs == null ? chip('Credits to go: unknown', 'slate') : chip(`${needs} credits to go`, needs ? 'bad' : 'ok')}</div>
-    ${known ? `<div class="cbar"><i style="width:${w(earned)}%;background:var(--primary)"></i><i style="width:${w(ip)}%;background:var(--purple)"></i><i style="width:${w(needs)}%;background:var(--red);opacity:.55"></i></div>
-    <div class="legend"><span><img src="assets/dot-blue.svg" width="8" height="8" alt="">${earned} earned</span><span><img src="assets/dot-purple.svg" width="8" height="8" alt="">${ip} in progress</span><span><img src="assets/dot-red.svg" width="8" height="8" alt="">${needs} still needed</span></div>`
+    <div class="ohead"><div><h2 class="h2">Your pathway</h2><div class="small">${esc(P.major || 'Program')}${P.degree ? ` (${P.degree})` : ''}${P.option ? ` → ${esc(P.option)} option` : ''}${(P.majors2 || []).length ? ` + ${P.majors2.map(m => esc(m.name)).join(', ')} (second major)` : ''} · ${total} credits to graduate</div></div>${needs == null ? chip('Credits to go: unknown', 'slate') : chip(`${needs} credits to go`, needs ? 'slate' : 'ok')}</div>
+    ${known ? `<div class="cbar"><i style="width:${w(earned)}%;background:var(--primary)"></i><i style="width:${w(ip)}%;background:var(--purple)"></i><i style="width:${w(needs)}%;background:var(--border)"></i></div>
+    <div class="legend"><span><i class="ldot" style="background:var(--primary)"></i>${earned} earned</span><span><i class="ldot" style="background:var(--purple)"></i>${ip} in progress</span><span><i class="ldot" style="background:var(--border)"></i>${needs} still needed</span></div>`
     : `<p class="small" style="margin:0">Your report didn’t include the total-credits block, so CampusPath can’t show credit progress. (The classes it found add up to ${P.rowCredits} credits, which can leave out transfer or test credit.)</p>`}
     <div class="stats">
-     <div class="stat"><b style="color:${upper >= upperReq ? 'var(--success)' : 'var(--danger)'}">${upper} / ${upperReq}</b><span>Upper-division credits</span></div>
+     <div class="stat"><b style="color:${upper >= upperReq ? 'var(--success)' : 'var(--text)'}">${upper} / ${upperReq}</b><span>Upper-division credits</span></div>
      <div class="stat"><b style="color:${P.gpa == null ? 'var(--muted)' : P.gpa >= minG ? 'var(--success)' : 'var(--danger)'}">${P.gpa != null ? P.gpa.toFixed(2) : '—'}</b><span>GPA · ${minG} minimum${typeof GPA_ON !== 'undefined' && GPA_ON ? ' · <a href="#gpa">GPA calculator →</a>' : ''}</span></div>
      <div class="stat"><b style="color:var(--violet)">${needs == null ? '—' : '~' + Math.ceil(needs / S.target)}</b><span>Terms at ${S.target} cr. / term</span></div>
     </div>
@@ -1258,16 +1257,14 @@ function viewReview() {
    ${P.nextTerm ? planTermPicker() : '<p class="small" style="margin:0">CampusPath needs to know which term you’re planning. Use Edit on the Next term card.</p>'}
    ${P.earned == null && P.year == null ? '<p class="small" style="margin:0">The graduation map needs your earned credits or class standing, which weren’t in your report. Pick your standing above.</p>' : ''}
   </div>
- </div></details></div>
- <p class="tlinks"><button class="tlink" id="again">Import a new DARS</button></p></section>`;
+ </div></details></div></section>`;
 }
 function setTarget(n, fromTimeline) { S.target = n; if (!fromTimeline) { const t = TIMELINES.find(t => t.cr === n); if (t) S.timeline = t.id; } }
 bind[2] = () => {
-  bindSaveCard(); $('#again').onclick = () => go(1);
+  bindSaveCard(); const ag = $('#again'); if (ag) ag.onclick = () => go(1);
   if (!S.profile) return;
   if (typeof bindTqSettings === 'function') bindTqSettings();
   bindMinors(); bindMajors2(); bindSetupSettings(); bindPlanTerm();
-  $('#again').onclick = () => go(1);
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editCard(b.dataset.edit));
   document.querySelectorAll('[data-year]').forEach(b => b.onclick = () => { S.profile.year = +b.dataset.year; S.plans = []; render(); });
   document.querySelectorAll('[data-deg]').forEach(b => b.onclick = () => { setDegree(b.dataset.deg); render(); toast(`Planning for a ${b.dataset.deg}`); });
@@ -1294,7 +1291,7 @@ function editCard(k) {
   if (k === 'classes') { title = 'Classes taken'; body = `<label><span class="cap">Completed (one course code per line)</span><textarea id="f1">${P.completed.filter(r => r.code).map(r => r.code).join('\n')}</textarea></label><label><span class="cap">In progress</span><textarea id="f2" style="min-height:70px">${P.inProgress.filter(r => r.code).map(r => r.code).join('\n')}</textarea></label><p class="small">Changes here affect prerequisites only — requirement lists still come from your DARS.</p>`; }
   if (k === 'year') { title = 'Current year'; body = `<label><span class="cap">Class standing</span><select id="f1">${YEARS.map((y, i) => opt(i, y, i === P.year)).join('')}</select></label>`; }
   if (k === 'term') { const nt = P.nextTerm || { season: '', year: '' }; title = 'Next term'; body = `<label><span class="cap">Term</span><select id="f1">${['Fall', 'Winter', 'Spring', 'Summer'].map(s => opt(s, s, s === nt.season)).join('')}</select></label><label><span class="cap">Year</span><input id="f2" type="number" min="2020" max="2040" value="${nt.year}"></label>`; }
-  openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px "Open Sans",sans-serif">${title}</h2><button class="x" data-close aria-label="Close">✕</button></div><div class="form">${body}</div><div class="acts"><button class="btn primary" id="saveEdit">Save</button><button class="btn ghost" data-close>Cancel</button></div>`);
+  openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px 'Open Sans',sans-serif">${title}</h2><button class="x" data-close aria-label="Close">✕</button></div><div class="form">${body}</div><div class="acts"><button class="btn primary" id="saveEdit">Save</button><button class="btn ghost" data-close>Cancel</button></div>`);
   $('#saveEdit').onclick = () => {
     if (k === 'school') { P.campus = $('#f1').value; P.found.campusGuessed = false; }
     if (k === 'program') {
@@ -1504,7 +1501,7 @@ bind[3] = () => {
   const no = $('#nowOnly'); if (no) no.onchange = () => setNow(no.checked);
   const nb = $('#nowOnlyBtn'); if (nb) nb.onclick = () => setNow(!S.nowOnly);
   const save = $('#save'); if (save) save.onclick = () => { try { const all = JSON.parse(localStorage.getItem('cp-plans') || '[]'); all.unshift({ at: new Date().toISOString(), text: planText() }); localStorage.setItem('cp-plans', JSON.stringify(all.slice(0, 10))); toast('Plan saved in this browser'); } catch (e) { toast('Couldn’t save — try Copy as text'); } };
-  const copy = $('#copy'); if (copy) copy.onclick = async () => { try { await navigator.clipboard.writeText(planText()); toast('Copied to clipboard'); } catch (e) { openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px "Open Sans",sans-serif">Copy your plan</h2><button class="x" data-close>✕</button></div><div class="form"><textarea readonly style="min-height:220px">${esc(planText())}</textarea></div>`); } };
+  const copy = $('#copy'); if (copy) copy.onclick = async () => { try { await navigator.clipboard.writeText(planText()); toast('Copied to clipboard'); } catch (e) { openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px 'Open Sans',sans-serif">Copy your plan</h2><button class="x" data-close>✕</button></div><div class="form"><textarea readonly style="min-height:220px">${esc(planText())}</textarea></div>`); } };
 };
 
 /* ---------- D · Course detail (catalog) ---------- */
@@ -1610,7 +1607,7 @@ function openModal(html) {
 }
 // the short note after a set of questions: no review screen, every answer can be changed later in Settings
 function settingsNote(title, text) {
-  openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/28px "Open Sans",sans-serif">${esc(title)}</h2><button class="x" data-close aria-label="Close">✕</button></div><p style="margin:0">${esc(text)}</p><div class="snav"><button class="tlink" id="noteSettings">Open Settings</button><button class="btn primary" data-close>Got it</button></div>`);
+  openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/28px 'Open Sans',sans-serif">${esc(title)}</h2><button class="x" data-close aria-label="Close">✕</button></div><p style="margin:0">${esc(text)}</p><div class="snav"><button class="tlink" id="noteSettings">Open Settings</button><button class="btn primary" data-close>Got it</button></div>`);
   const o = $('#noteSettings'); if (o) o.onclick = () => { closeModal(); go(2); };
 }
 function closeModal() { $('#modalRoot').innerHTML = ''; lastFocus && lastFocus.focus && lastFocus.focus(); }

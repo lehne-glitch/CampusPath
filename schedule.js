@@ -191,7 +191,7 @@ function tqAnswerText(q, a) {
 function tqSettingsCard() {
   if (!S.profile || !wkTerm()) return '';
   const t = termName(wkTerm());
-  if (!TQ.a) return `<div class="card"><h2 class="h2">Current term · ${t}</h2><p class="small" style="margin:0">You haven’t planned your ${t} class times yet.</p><div><button class="btn soft" id="tqStart">Plan my ${t} schedule</button></div></div>`;
+  if (!TQ.a) return `<p class="small setnote">Your ${t} class-time preferences show here once you plan them in <a href="#plan/current-term">Current term</a>.</p>`;
   return `<div class="card"><h2 class="h2">Current term · ${t}</h2><dl class="ssum">${tqQuestions().map((q, i) => `<div><dt>${esc(q.q)}</dt><dd>${esc(tqAnswerText(q, TQ.a))}</dd><button class="tlink" data-tqedit="${i}" aria-label="Edit: ${esc(q.q)}">Edit</button></div>`).join('')}</dl><div><button class="btn soft" id="tqGo">Open Current term</button></div></div>`;
 }
 function bindTqSettings() {
@@ -506,7 +506,7 @@ function bindWeek() {
   document.querySelectorAll('#view [data-course]').forEach(b => b.onclick = () => courseModal(b.dataset.course));
   const sv = $('#wkSaveT'); if (sv) sv.onclick = wkSave;
   const crn = $('#wkCRN'); if (crn) crn.onclick = async () => { const r = W.memo, sol = r.sols[Math.min(W.sel, r.sols.length - 1)], txt = wkCRNs(sol).join(', ');
-    try { await navigator.clipboard.writeText(txt); toast(`Copied: ${txt}`); } catch (e) { openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px "Open Sans",sans-serif">My CRNs</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="small" style="margin:0">Select and copy them into myPSU’s registration.</p><div class="form"><textarea readonly aria-label="CRNs">${esc(txt)}</textarea></div>`); } };
+    try { await navigator.clipboard.writeText(txt); toast(`Copied: ${txt}`); } catch (e) { openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px 'Open Sans',sans-serif">My CRNs</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="small" style="margin:0">Select and copy them into myPSU’s registration.</p><div class="form"><textarea readonly aria-label="CRNs">${esc(txt)}</textarea></div>`); } };
   const ics = $('#wkIcs'); if (ics) ics.onclick = saveWeekIcs;
 }
 // drag to paint: one stroke sets every cell it crosses to the chosen mark (or clears it when starting on that mark)

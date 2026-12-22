@@ -635,7 +635,7 @@ function mapItemModal(id) {
   document.querySelectorAll('#modalRoot .cdetails [data-course]').forEach(b => b.onclick = () => courseModal(b.dataset.course));
 }
 function mapAddModal(termKey) {
-  openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px "Open Sans",sans-serif">Add a class to ${esc(termKey)}</h2><button class="x" data-close aria-label="Close">✕</button></div>
+  openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px 'Open Sans',sans-serif">Add a class to ${esc(termKey)}</h2><button class="x" data-close aria-label="Close">✕</button></div>
    <p class="small" style="margin:0">Electives, minor courses, or anything else you want to try. CampusPath warns you if the term doesn’t work for it.</p>
    <input id="mq" class="sinput" type="search" autocomplete="off" placeholder="Try “PSY 2”, “marketing”, or “film”" aria-label="Search the course catalog"><div id="mres" class="sresults"></div>`);
   const q = $('#mq'), res = $('#mres'), term = fromKey(termKey);

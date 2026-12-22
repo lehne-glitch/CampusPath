@@ -176,7 +176,7 @@ function minorReviewCard() {
   const inDars = P.baseSections ? P.baseSections.some(s => s.kind === 'minor') : P.rawSections.some(s => s.kind === 'minor');
   return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="ohead"><div><h2 class="h2">Minor <span class="small">optional</span></h2><div class="small">${inDars ? 'Your DARS already includes a minor, so its classes are in your plan.' : 'PSU runs a minor’s DARS separately. Add it here as a second report.'}</div></div></div>
    ${list.map(m => { const L = minorLeft(m); return `<div class="srow" style="flex-wrap:wrap"><span><b>${esc(m.name)}</b><br><span class="small">${m.done || !L.rows.length ? 'Nothing left to take' : `About ${L.cr} credits left`}</span></span><span class="chips">${minorTag(m)}${m.src === 'bulletin' || m.old ? '<button class="chip violet" data-mdars>Add its DARS</button>' : ''}<button class="chip slate" data-mrm="${esc(m.id)}">✕ Remove</button></span></div>${minorNotes(m).length ? `<ul class="gnotes small">${minorNotes(m).map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`; }).join('')}
-   <div class="acts"><button class="btn primary" data-mdars>${list.length ? 'Add another minor’s DARS' : 'Add my minor’s DARS'}</button><button class="btn ghost" data-mcompare>Explore PSU minors</button></div></div>`;
+   <div class="acts"><button class="btn soft" data-mdars>${list.length ? 'Add another minor’s DARS' : 'Add my minor’s DARS'}</button><button class="btn ghost" data-mcompare>Explore PSU minors</button></div></div>`;
 }
 function bindMinors() {
   document.querySelectorAll('[data-mdars]').forEach(b => b.onclick = () => minorDarsModal());
@@ -308,7 +308,7 @@ function major2ReviewCard() {
       if (ov.length) notes.push(`${ov.slice(0, 5).join(', ')}${ov.length > 5 ? '…' : ''} ${ov.length > 1 ? 'count' : 'counts'} in both majors, so ${ov.length > 1 ? 'they’re' : 'it’s'} planned once. Ask an advisor how many classes PSU lets you share between the two.`);
       notes.push('A double major often means more than 180 credits or extra terms. Check the map to see when you’d graduate.');
       return `<div class="srow" style="flex-wrap:wrap"><span><b>${esc(m.name)}</b>${m.option ? `<span class="small"> → ${esc(m.option)} option</span>` : ''}<br><span class="small">${m.done || !L.rows.length ? 'Nothing left to take' : `About ${L.cr} credits left${ov.length ? ', counting classes shared with your first major' : ''}`}</span></span><span class="chips">${m.old ? chip('From your earlier DARS', 'warn') : m.src === 'bulletin' ? chip('From PSU’s Bulletin, checked against your DARS', 'teal') : chip('From its DARS', 'ok')}${m.old ? '<button class="chip violet" data-m2dars>Add its new DARS</button>' : ''}<button class="chip slate" data-m2rm="${esc(m.id)}">✕ Remove</button></span></div><ul class="gnotes small">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`; }).join('')}
-   ${list.length ? '' : `<div class="acts"><button class="btn primary" data-m2dars>Add my second major’s DARS</button></div>`}</div>`;
+   ${list.length ? '' : `<div class="acts"><button class="btn soft" data-m2dars>Add my second major’s DARS</button></div>`}</div>`;
 }
 function bindMajors2() {
   document.querySelectorAll('[data-m2dars]').forEach(b => b.onclick = () => major2DarsModal());

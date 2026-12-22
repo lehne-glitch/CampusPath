@@ -448,7 +448,7 @@ a.hcard:hover{text-decoration:none;border-color:var(--purple);background:var(--p
 .padv .plines i{display:block;height:28px;border-bottom:1px solid #888}
 @media (max-width:860px){.pkeys{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .paper{background:#fff;color:#1a1a1f;border-radius:12px;padding:36px 40px;max-width:880px;margin:0 auto;font:400 14px/19px "Open Sans",sans-serif}
-.paper h1{margin:0;font:800 24px/30px "Open Sans",sans-serif;color:#111}
+.paper h1,.paper .ptitle{margin:0;font:800 24px/30px "Open Sans",sans-serif;color:#111;border:0;padding:0}
 .paper h2{margin:0 0 8px;font:700 16px/22px "Open Sans",sans-serif;color:#111;border-bottom:1px solid #d6d6de;padding-bottom:4px}
 .paper h3{margin:12px 0 4px;font:700 14px/18px "Open Sans",sans-serif;color:#111}.paper h3 span{font-weight:500;color:#555}
 .paper p{margin:0 0 6px}.paper ul,.paper ol{margin:0 0 6px;padding-left:20px}.paper li{margin-bottom:3px}
@@ -530,6 +530,24 @@ a.hcard:hover{text-decoration:none;border-color:var(--purple);background:var(--p
 @media (max-width:600px){.advsteps li{grid-template-columns:28px minmax(0,1fr)}.advsteps li>b,.advsteps .acts,.advsteps .small{grid-column:2}}
 /* ===== Logo (13): the dashed "LOGO" box stays hidden until there's a real mark ===== */
 .logoph{display:none!important}
+/* ===== Settings (design review): legend dots, Edit links, the settings table on phones ===== */
+.ldot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.pfoot .tlink{font-size:14px}
+.setnote{margin:0 0 16px}
+@media (max-width:600px){
+ .pfoot .tlink{min-height:44px;display:inline-flex;align-items:center}
+ .settings .ssum>div{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center}
+ .seg button{min-height:44px}
+ .settings .ssum dt{grid-column:1;width:auto}.settings .ssum dd{grid-column:1;grid-row:2;margin:0;font-weight:600;color:var(--text)}
+ .settings .ssum>div>.tlink{grid-column:2;grid-row:1 / span 2;min-height:44px}
+}
+/* ===== Advisor (design review): one-line status tags; paper-only parts stay on paper ===== */
+.ptag{white-space:nowrap}
+.paper .pfoot{display:block;margin-top:16px}
+.advend{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+.advend .acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.advsend>.note{margin:4px 0 0}
+@media screen{.paper .pnum,.paper .pempty,.paper .padv{display:none}}
 /* ===== Declutter + theme layer ===== */
 html,body{background:var(--surface-page);font-family:"Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 .glows{display:none}
