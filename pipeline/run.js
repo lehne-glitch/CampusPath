@@ -4,6 +4,7 @@
 //   node pipeline/run.js --plan          show which jobs are due and why; no network
 //   node pipeline/run.js --job sections  run one job even if it isn't due (still only inside the window)
 //   add --now to run outside the window by hand (keep it rare: PSU's sites are busiest in the daytime)
+// After a run where every job succeeded, the publish step (pipeline/publish.js, config.publish) pushes the data files.
 'use strict';
 const path = require('path');
 const cfg = require('./config');
@@ -11,6 +12,7 @@ const { PoliteFetcher, DiskCache } = require('./lib/polite-fetch');
 const { loadAdapter } = require('./adapters/interface');
 const makeStore = require('./lib/store');
 const { jobs, catalogYears } = require('./jobs');
+const { publish, clean } = require('./publish');
 
 const ORDER = ['sections', 'restrictions', 'projections', 'bulletinCheck', 'newYear', 'catalog', 'bulletinFull'];
 const DAY = 864e5;
@@ -99,9 +101,17 @@ async function main(argv, deps = {}) {
       res = await runJobs(res.skipped.map(s => s.job), ctx);
     } else { log('A skipped host would be retried after the off-peak window ends; it waits for tomorrow night instead.'); summary.retry = 'after window: not retried'; }
   }
-  summary.http = http.stats; summary.finished = new Date().toISOString();
+  summary.http = http.stats;
+  const code = Object.values(summary.jobs).some(j => !j.ok) ? 1 : 0;
+  // only a good run publishes; the command line passes the real publish step, tests pass one with a fake git
+  if (!code && deps.publish) {
+    try { summary.publish = deps.publish({ cfg, root, log }); } catch (e) { summary.publish = { outcome: 'failed', why: clean(e.message) }; log(`publish failed: ${summary.publish.why}`); }
+    runs.publish = { at: new Date().toISOString(), ...summary.publish };
+    store.saveState('runs', runs);
+  }
+  summary.finished = new Date().toISOString();
   log(`Log: ${path.relative(root, store.logRun('run', summary))}  ·  ${http.stats.requests} requests (${http.stats.notModified} not modified, ${http.stats.retries} retries)`);
-  return Object.values(summary.jobs).some(j => !j.ok) ? 1 : 0;
+  return code;
 }
-if (require.main === module) main(process.argv.slice(2)).then(c => process.exit(c), e => { console.error(e); process.exit(1); });
+if (require.main === module) main(process.argv.slice(2), { publish }).then(c => process.exit(c), e => { console.error(e); process.exit(1); });
 module.exports = { main, whyDue, inWindow, pacificHour, ORDER };

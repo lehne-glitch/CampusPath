@@ -6,6 +6,7 @@ The app never contacts PSU. Students' browsers only load `data/*.js`. This pipel
 pipeline/
   config.js              every schedule, limit, address and flag (edit this, not the code)
   run.js                 the nightly runner: runs the jobs that are due
+  publish.js             after a good run and green tests: commits and pushes only the data files the site reads
   jobs.js                sections · restrictions · projections · bulletinCheck · bulletinFull
   adapters/interface.js  the data-source contract (getTerms, getSections, getProjections, getPages, getDegreeMaps, getCatalog, …)
   adapters/psu-scraper.js  today's adapter: PSU's public pages, through the polite fetcher
@@ -48,6 +49,15 @@ node pipeline/run.js --plan          # what's due; no network
 powershell -File pipeline/schedule/register-windows-task.ps1   # nightly at 2:15 am
 node tools/tests/pipeline.js         # tests against a fake PSU; no network
 ```
+
+## Publishing (`config.publish`)
+After a run where every job succeeded, `run.js` publishes the nightly data so the live site gets it without a hand commit:
+- It runs `node tools/tests/pipeline.js`. If they fail, nothing is committed.
+- It commits only `data/psu-offerings.js` and `data/psu-updated.js`, by path (`git commit --only`). Your other edits, staged or not, stay out. Unchanged files make no commit.
+- It pushes only when `main` is checked out and differs from `origin/main` in nothing but those two files. Your own unpushed commits, or a remote that's ahead, hold publishing until you push or pull.
+- A failed push is logged and the commit stays. The next good night pushes it.
+- The outcome goes in the run's log and in `state/runs.json` under `publish`. It makes no PSU requests.
+- It needs a saved GitHub sign-in on this PC. Git never prompts from the task; a missing sign-in shows up as a failed push.
 
 ## Swapping the data source
 Write `adapters/<name>.js` with the methods in `adapters/interface.js` and set `config.adapter`. Jobs, the store and the app stay as they are.
