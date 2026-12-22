@@ -59,8 +59,8 @@ There are three corner sizes plus the pill shape:
 | Width | What changes |
 |---|---|
 | ≤1300px | Columns rebalance and side padding drops to 40 px. Stepper labels hide, except the current step |
-| ≤1100px | All stepper labels hide. Map stats go to 3 columns |
-| ≤860px | Single column. Map stats go to 2 columns |
+| ≤1100px | All stepper labels hide |
+| ≤860px | Single column. The two map stats stack |
 | ≤600px | Chips wrap, rows stack, and buttons in results go full width |
 | ≤420px | Smallest phones: the tightest spacing |
 

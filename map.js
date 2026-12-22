@@ -469,18 +469,17 @@ ${m.covered.length ? `<div class="note"><span>${ic('note')}</span><span><b>Cover
  <div class="gstats">
   <div class="stat"><b style="color:${late ? 'var(--danger)' : 'var(--success)'}">${m.unplaced.length || m.creditShort ? 'Later than shown' : tKey(grad)}</b><span>Projected graduation${finish ? ' · ' + finish : ''}</span></div>
   <div class="stat"><b>${Math.min(m.total, m.projected)} / ${m.total}</b><span>Credits by graduation</span></div>
-  <button class="stat statbtn" id="mNextOpen" data-jumpopen ${nOpen ? '' : 'disabled'} title="Go to the next class to choose"><b>${nOpen}</b><span>Class choices still open${nOpen ? ` · ${oc.open} to choose${oc.sugg ? `, ${oc.sugg} suggested` : ''} · show me →` : ''}</span></button>
  </div>
+ <ol class="nextsteps" aria-label="Next steps">
+  <li class="${nOpen ? '' : 'done'}"><button class="tlink" id="mNextOpen" data-jumpopen ${nOpen ? '' : 'disabled'} title="Go to the next class to choose">Choose your open classes</button><span class="small">${nOpen ? `${nOpen} left${oc.sugg ? ` (${oc.sugg} suggested)` : ''}` : 'Done'}</span></li>
+  <li><a class="tlink" href="#plan/current-term">Plan your ${tKey(P.nextTerm)} schedule</a><span class="small">Pick sections and times</span></li>
+  <li><a class="tlink" href="#plan/advising">Send it to your advisor</a><span class="small">A summary to review together</span></li>
+ </ol>
  <div class="mtools" role="group" aria-label="Your path"><span class="small">Path</span>${PATHS.map(x => `<button class="pill${x.id === M.path ? ' on' : ''}" aria-pressed="${x.id === M.path}" data-path="${x.id}">${x.name} · ${pathGrad[x.id]}</button>`).join('')}${pathEdited() ? '<button class="tlink" id="mResetPath">Undo my map changes</button>' : ''}<button class="tlink" id="mEvening">Only evening or online classes?</button></div>
  ${notes ? `<div class="mwarn">${notes}</div>` : ''}
  <p class="small mhint">Drag a class to move it; click it for details or to swap it. Each term’s credits and note button are at its top right.</p>
  ${years.map((y, i) => `<div class="myear"><div class="cap">Year ${i + 1} · ${y.ay}</div><div class="mgridrow">${y.terms.map(card).join('')}</div></div>`).join('')}
  ${m.unplaced.length ? `<div class="card"><h2 class="h2">Not placed yet</h2><div class="chips" style="margin-top:8px">${m.unplaced.map(i => `<button class="chip bad" data-mid="${esc(i.id)}">${esc(itemTitle(i))}</button>`).join('')}</div></div>` : ''}
- <ol class="nextsteps" aria-label="Next steps">
-  <li class="${nOpen ? '' : 'done'}"><button class="tlink" data-jumpopen ${nOpen ? '' : 'disabled'}>Choose your open classes</button><span class="small">${nOpen ? `${nOpen} left` : 'Done'}</span></li>
-  <li><a class="tlink" href="#plan/current-term">Plan your ${tKey(P.nextTerm)} schedule</a><span class="small">Pick sections and times</span></li>
-  <li><a class="tlink" href="#plan/advising">Send it to your advisor</a><span class="small">A summary to review together</span></li>
- </ol>
  <div class="mlegend" aria-label="What the colors mean">${Object.entries(KIND).map(([k, [n, c]]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}<span><i class="lslot"></i>Choose a class</span><span>${ic('link')} can slip N: it can move N terms later without delaying graduation · “no slack”: delaying it delays graduation</span></div>
  <div class="minfo" aria-label="About this map">${info}</div>
  <div class="acts" style="margin-top:24px;align-items:center;gap:20px"><button class="tlink" id="mSave">Save in this browser</button></div>

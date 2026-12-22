@@ -499,8 +499,8 @@ a.hcard:hover{text-decoration:none;border-color:var(--purple);background:var(--p
  ol.nextsteps li::before{grid-row:1 / span 2}ol.nextsteps li .small{grid-column:2;margin-top:-10px}
 }
 /* ===== Motion (8): quick, quiet feedback; prefers-reduced-motion turns it all off ===== */
-.btn,.pill,.qpill,.otab,.nav a,.navset,.mitem,.mopen,.mhold,.tlink,.statbtn,.chip,.hbtn{transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease,transform .12s ease}
-.btn:active:not(:disabled),.pill:active,.qpill:active,.otab:active,.hbtn:active,.statbtn:active:not(:disabled){transform:translateY(1px)}
+.btn,.pill,.qpill,.otab,.nav a,.navset,.mitem,.mopen,.mhold,.tlink,.chip,.hbtn{transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease,transform .12s ease}
+.btn:active:not(:disabled),.pill:active,.qpill:active,.otab:active,.hbtn:active{transform:translateY(1px)}
 .pill:hover:not(.on){background:var(--brand-tint);color:var(--brand-strong)}.btn.soft:hover{background:#e3ebd0}.otab:hover:not(.on){border-color:var(--brand)}
 .mitem:hover{box-shadow:0 2px 8px rgba(20,30,20,.10)}.mopen:hover,.mhold:hover{border-color:var(--brand);background:var(--brand-tint)}
 @keyframes cpRise{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -637,9 +637,8 @@ input[type=radio]:focus-visible{outline:2px solid var(--brand-strong);outline-of
 .conf .acts{gap:6px}.conf .btn{white-space:normal;text-align:left}
 .conf.done{background:var(--surface-subtle);border-color:var(--border);border-left-color:var(--success)}
 ﻿/* graduation map: decluttered header, full term columns */
-.gstats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 20px}
+.gstats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:0 0 20px}
 .gstats .stat{background:var(--surface-card);border:1px solid var(--border)}
-.statbtn{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}.statbtn:hover:not(:disabled){border-color:var(--brand-strong)}.statbtn:disabled{cursor:default}
 .nextsteps{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0 0 20px;padding:0;list-style:none;counter-reset:ns}
 .nextsteps li{display:flex;align-items:baseline;gap:8px;counter-increment:ns}.nextsteps li::before{content:counter(ns);display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--brand-strong);color:#fff;font:700 12px/1 "Open Sans",sans-serif;align-self:center}
 .nextsteps li.done::before{content:"✓";background:var(--success)}.nextsteps button:disabled{text-decoration:none;color:var(--muted);cursor:default}
