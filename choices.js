@@ -101,6 +101,9 @@ function mapFit(code, it, k, R) {
       miss = true; why.push(`Needs ${cl.any.slice(0, 3).join(' or ')} first`);
     }
     if (c.rules.length && !miss) ok.push(soft ? 'Prerequisites met by then (one needs a placement or approval)' : 'Prerequisites met by then');
+    // the term must have room for the real class: a slot holds an estimate (≈2 credits) and the class may be bigger (4)
+    const room = m.cap[k] - m.used[k] + (m.placed.get(it.id) === k ? it.cr : 0);
+    if (c.cr > room) why.push(`${c.cr} credits: ${tKey(term)} has room for ${Math.max(0, room)}`);
     const need = minStanding(code);
     if (need > m.standAt(k)) why.push(`Needs ${LEVELS[need].toLowerCase()} standing (${LEVEL_CR[need]}+ credits) by then`);
     else if (need) ok.push(`${LEVELS[need]} standing by then`);
@@ -135,10 +138,12 @@ function optionGroups(rows, q, current, where, allowAnyway) {
   const shown = rows.filter(r => !ql || r.code.toLowerCase().includes(ql) || course(r.code).t.toLowerCase().includes(ql));
   const fit = shown.filter(r => !r.why.length).sort(fitSort), no = shown.filter(r => r.why.length).sort(fitSort), LIM = 30;
   if (!rows.length) return '<p class="small" style="margin:0">CampusPath has no list of classes for this requirement. Check your DARS or ask your advisor which classes count.</p>';
+  const nofitNext = allowAnyway ? 'You can leave this open, choose a class anyway (CampusPath moves it to a term where it fits), or ask your advisor.'
+    : current ? 'Keep the current class, or ask your advisor.' : 'Leave it open, or drag it to another term to see what fits there.';
   return `<h3 class="cap" style="margin:4px 0 0">Fits ${esc(where)} (${fit.length})</h3>
    ${fit.length ? `<div class="sresults">${fit.slice(0, LIM).map(r => optRow(r, current, allowAnyway)).join('')}</div>${fit.length > LIM ? `<p class="small" style="margin:0">Showing ${LIM} of ${fit.length}. Search to narrow the list.</p>` : ''}`
-    : `<p class="small nofitmsg" style="margin:0"><b>${ql ? 'Nothing that matches your search fits' : 'Nothing on this list fits'} ${esc(where)}.</b> ${allowAnyway ? 'You can leave this open, choose a class anyway (CampusPath moves it to a term where it fits), or ask your advisor.' : 'Keep the current class, or ask your advisor.'}</p>`}
-   ${no.length ? `<h3 class="cap" style="margin:8px 0 0">Doesn’t fit, and why (${no.length})</h3><div class="sresults">${no.slice(0, LIM).map(r => optRow(r, current, allowAnyway)).join('')}</div>${no.length > LIM ? `<p class="small" style="margin:0">Showing ${LIM} of ${no.length}.</p>` : ''}` : ''}`;
+    : `<p class="small nofitmsg" style="margin:0"><b>${ql ? 'Nothing that matches your search fits' : 'Nothing on this list fits'} ${esc(where)}.</b> ${nofitNext}</p>`}
+   ${no.length ? `<details class="nofitlist"${fit.length ? '' : ' open'}><summary class="cap">Not available in ${esc(where)}, and why (${no.length})</summary><div class="sresults">${no.slice(0, LIM).map(r => optRow(r, current, allowAnyway)).join('')}</div>${no.length > LIM ? `<p class="small" style="margin:0">Showing ${LIM} of ${no.length}.</p>` : ''}</details>` : ''}`;
 }
 function bindOptionList(root, rows, current, where, allowAnyway, onPick) {
   const draw = q => { const box = root.querySelector('.optres'); box.innerHTML = optionGroups(rows, q, current, where, allowAnyway);
@@ -160,16 +165,17 @@ function slotBlock(it, k) {
     : `You chose <b>${esc(it.code)}</b> for this requirement. Classes that need it as a prerequisite are planned after it.`;
   const undo = st === 'suggested' ? `<button class="btn ghost" id="slotKeep">Keep ${esc(it.code)}</button>`
     : st === 'picked' ? `<button class="btn ghost" id="slotUndo">${it.suggestedCode ? `Back to the suggestion (${esc(it.suggestedCode)})` : M.picks[it.id] === it.code && it.choice && !it.suggestedCode ? 'Undo: make it a suggestion again' : 'Clear my choice (leave it open)'}</button>` : '';
-  return { rows, where, html: `<section class="blk slotblk" aria-label="Choose a class"><div class="cap">${st === 'open' ? 'Choose a class' : st === 'suggested' ? 'Suggested by CampusPath' : 'Your choice'} · ${esc(slotNeed(it))}</div>
+  // the map lists only classes that fit this term: choosing one never moves it (to use another term, drag the slot there first)
+  return { rows, where, allowAnyway: false, html: `<section class="blk slotblk" aria-label="Choose a class"><div class="cap">${st === 'open' ? 'Choose a class' : st === 'suggested' ? 'Suggested by CampusPath' : 'Your choice'} · ${esc(slotNeed(it))}</div>
    <p class="small" style="margin:0">${lead}</p>${undo ? `<div class="acts" style="margin:0">${undo}</div>` : ''}
    ${rows.length > 12 ? `<input class="sinput optq" type="search" autocomplete="off" placeholder="Search these ${rows.length} classes" aria-label="Search the classes for ${esc(slotName(it))}">` : ''}
    <div class="optres" aria-live="polite"></div>
-   <p class="small" style="margin:0">Checked for ${esc(where)}: when it’s offered, prerequisites you’ll have by then, class standing, and format (PSU posts formats only for next term). “Also counts” means the class is on another requirement’s list too; your DARS decides where it really counts.</p></section>` };
+   <p class="small" style="margin:0">Checked for ${esc(where)}: when it’s offered, prerequisites you’ll have by then, class standing, room in that term’s credits, and format (PSU posts formats only for next term). “Also counts” means the class is on another requirement’s list too; your DARS decides where it really counts.</p></section>` };
 }
 function bindSlotBlock(it, sb) {
   const root = $('#modalRoot .slotblk'); if (!root) return;
   const done = msg => { closeModal(); render(); toast(msg); };
-  bindOptionList(root, sb.rows, it.code, sb.where, true, code => {
+  bindOptionList(root, sb.rows, it.code, sb.where, sb.allowAnyway, code => {
     const g0 = MAP.gradIdx, u0 = MAP.unplaced.length, old = M.picks[it.id];
     M.picks[it.id] = code; closeModal(); render();
     // a choice that pushes graduation back or leaves classes unplaced: say so, with Undo

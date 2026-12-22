@@ -47,7 +47,7 @@ function setupQuestions() {
   const P = S.profile, cat = catalogStart(), four = fourKey();
   return [
     { id: 'start', q: 'When did you start college?', help: 'This sets your four-year finish line.', opts: [
-      ...(cat ? [['dars', cat, 'From your DARS catalog year']] : []), ['other', 'A different term']] },
+      ...(cat ? [['dars', cat, 'From your DARS catalog year']] : []), ...(firstPsuTerm() ? [['psu', firstPsuTerm(), 'Your first PSU classes on your DARS']] : []), ['other', 'A different term']] },
     { id: 'timing', q: 'When do you want to graduate?', help: 'Pick the goal; CampusPath plans around it.', opts: [
       ['fast', 'As fast as possible', 'Heavier terms, prerequisite chains started early'],
       ['standard', 'On a standard 4-year pace', four ? `Finish by ${four}` : 'About 15 credits a term'],
@@ -232,7 +232,7 @@ function stepError(q, a) {
 }
 
 /* ---------- answers → planning settings ---------- */
-function startKey(a) { return a.start === 'dars' ? null : a.startY ? `${a.startS} ${a.startY}` : null; }
+function startKey(a) { return a.start === 'dars' ? null : a.start === 'psu' ? firstPsuTerm() : a.startY ? `${a.startS} ${a.startY}` : null; }
 function applySetup(a) {
   const P = S.profile, n = creditsOf(a);
   M.start = startKey(a);
@@ -423,7 +423,7 @@ function syncSetupFromMap() {
   for (const k of keys) if (M.termCr[k] !== 0) { M.termCr[k] = 0; SETUP.added.abroad.push(k); changed = true; }
   if (a.away === 'abroad') { if (ab.length) { a.abroadTerm = keys.slice().sort((x, y) => tkey(fromKey(x)) - tkey(fromKey(y)))[0]; a.abroadN = ab.length; } else a.away = 'none'; }
   const sm = /^(Fall|Winter|Spring|Summer) (20\d\d)$/.exec(M.start || '');
-  if (sm) Object.assign(a, { start: 'other', startS: sm[1], startY: sm[2] }); else if (catalogStart()) a.start = 'dars';
+  if (sm && M.start === firstPsuTerm()) a.start = 'psu'; else if (sm) Object.assign(a, { start: 'other', startS: sm[1], startY: sm[2] }); else if (catalogStart()) a.start = 'dars';
   return changed;
 }
 

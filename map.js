@@ -26,6 +26,13 @@ function loadMapPrefs() {
 function saveMapPrefs(quiet) { try { localStorage.setItem(mapStoreKey(), JSON.stringify(M)); if (!quiet) toast('Graduation map saved in this browser'); } catch (e) { if (!quiet) toast('Couldn’t save in this browser — use Copy for my advisor'); } }
 /* The 4-year finish: Spring, four academic years after the student started. PSU's "catalog year" is typically the year a student
    began, so it's the starting point, and the student can correct it on the map. Unknown → no 4-year check (never a guess). */
+// PSU classes on the DARS from a term before the catalog year: the student may have started then (or took them in high school,
+// e.g. dual credit). The DARS doesn't say which, so it's offered as a choice, never picked for the student.
+function firstPsuTerm() {
+  const P = S.profile, c = /^(Fall|Winter|Spring|Summer) (20\d\d)$/.exec((P && P.catalog) || ''); if (!P || !c) return null;
+  const first = [...(P.completed || []), ...(P.inProgress || [])].filter(r => r.src === 'psu' && r.term).sort((a, b) => tkey(a.term) - tkey(b.term))[0];
+  return first && tkey(first.term) < tkey({ season: c[1], year: +c[2] }) ? tKey(first.term) : null;
+}
 function startTerm() {
   if (M.start) return fromKey(M.start);
   const m = /^(Fall|Winter|Spring|Summer) (20\d\d)$/.exec(S.profile.catalog || ''); return m ? { season: m[1], year: +m[2] } : null;
@@ -178,7 +185,9 @@ function skeleton() {
     const held = (M.holders || []).filter(h => h.req === e.id).reduce((s, h) => s + (h.cr || 0), 0);
     need = Math.max(0, need - covered - held); if (!need) continue;
     const upperOnly = e.codes.length && e.codes.every(c => /^\S+ [34]/.test(c));
-    let i = 0; while (need > 0) { const cr = Math.min(chunk, need); need -= cr;
+    // a slot is never smaller than the smallest class that can fill it: 3 credits left of 4-credit classes is still one 4-credit class
+    const fill = slotCodes({ area: e, cr: need }).map(c => course(c).cr).filter(n => n > 0), smallest = fill.length ? Math.min(...fill) : 0;
+    let i = 0; while (need > 0) { const cr = Math.max(Math.min(chunk, need), smallest); need -= cr;
       add({ id: `area:${e.id}:${i}`, code: null, cr, kind: e.sec.kind === 'minor' ? 'minor' : e.program ? 'majorel' : 'gened', minor: e.sec.kind === 'minor' ? e.sec.minorName || 'minor' : null, upper: upperOnly, label: e.name, sub: e.sub.advisor ? 'Minor — choose with the minor’s advisor' : e.sec.kind === 'minor' ? 'Minor elective — pick any course from the list' : e.program ? 'Major elective — pick any course from the list' : 'Requirement area — pick any course that counts', area: e, minStand: e.program && e.sec.kind !== 'minor' && upperOnly ? 2 : 0 });
       i++; }
   }
@@ -433,7 +442,8 @@ function viewMap() {
   // "late" only means something against a deadline the student set (or classes that don't fit at all)
   const grad = m.gradIdx >= 0 ? m.terms[m.gradIdx] : P.nextTerm, late = (M.target && m.gradIdx > m.targetIdx) || m.unplaced.length;
   const oc = openChoices(m), short = Math.max(0, m.total - m.projected), upShort = Math.max(0, m.upperReq - m.upperDone - m.upperPlanned);
-  const cy = startTerm(), startOpts = [['', P.catalog && /^\w+ 20\d\d$/.test(P.catalog) ? `${P.catalog} (catalog year)` : 'Not set']]; for (let y = P.nextTerm.year; y >= P.nextTerm.year - 8; y--) if (`Fall ${y}` !== P.catalog) startOpts.push([`Fall ${y}`, `Fall ${y}`]);   // the catalog year is already the first option
+  const cy = startTerm(), startOpts = [['', P.catalog && /^\w+ 20\d\d$/.test(P.catalog) ? `${P.catalog} (catalog year)` : 'Not set']]; const fp = firstPsuTerm(); if (fp) startOpts.push([fp, `${fp} (first PSU classes)`]);
+  for (let y = P.nextTerm.year; y >= P.nextTerm.year - 8; y--) if (`Fall ${y}` !== P.catalog && `Fall ${y}` !== fp) startOpts.push([`Fall ${y}`, `Fall ${y}`]);   // the catalog year is already the first option
   const D = m.dm, dmOpts = D.map && !D.candidates.includes(D.map) ? [D.map, ...D.candidates] : D.candidates;
   const years = []; m.terms.slice(0, m.endIdx + 1).forEach((t, k) => { const ay = ayOf(t); let y = years.find(x => x.ay === ay); if (!y) years.push(y = { ay, terms: [] }); y.terms.push(k); });
   const card = k => {

@@ -601,10 +601,11 @@ console.log('Current term: map colors and placeholders');
 console.log('Start term and the “Choose a class” picker (sample DARS)');
 { const run = js => vm.runInContext(js, t.__ctx);
   run('Object.assign(M, M_BLANK())'); analyze(t, t.SAMPLE);
-  // the sample's first PSU classes are Fall 2025; its catalog year is Fall 2026
-  check('the start term is the first PSU term on the DARS when it’s earlier than the catalog year', run('tKey(startTerm())') === 'Fall 2025', run('tKey(startTerm())'));
-  check('so the 4-year finish is Spring 2029, not a year later', run('tKey(fourYearTerm())') === 'Spring 2029', run('tKey(fourYearTerm())'));
-  check('setup offers both: first PSU classes (picked) and the catalog year', (() => { const q = run('setupQuestions().find(q => q.id === "start").opts.map(o => o[1]).join("|")'); return /^Fall 2025\|Fall 2026\|/.test(q) && run('setupDefaults().start') === 'dars'; })(), run('setupQuestions().find(q => q.id === "start").opts.map(o => o[1]).join("|")'));
+  // the sample's first PSU classes are Fall 2025; its catalog year is Fall 2026. The DARS doesn't say which is the start
+  // (PSU classes can be dual credit in high school), so the catalog year stays pre-picked and Fall 2025 is offered.
+  check('the catalog year stays the pre-picked start term', run('tKey(startTerm())') === 'Fall 2026' && run('setupDefaults().start') === 'dars', run('tKey(startTerm())'));
+  check('setup also offers the term of the first PSU classes, labeled', run('setupQuestions().find(q => q.id === "start").opts.map(o => o[1] + ":" + (o[2] || "")).join("|")') === 'Fall 2026:From your DARS catalog year|Fall 2025:Your first PSU classes on your DARS|A different term:', run('setupQuestions().find(q => q.id === "start").opts.map(o => o[1] + ":" + (o[2] || "")).join("|")'));
+  check('choosing it moves the 4-year finish to Spring 2029', (() => { run('M.start = startKey({ start: "psu" })'); const f = run('tKey(fourYearTerm())'); run('M.start = null'); return f === 'Spring 2029'; })());
   // every class the picker lists as fitting a slot's term stays in that term when chosen
   const moved = JSON.parse(run(`(() => { const m0 = buildMap(), out = [];
     for (const it of m0.items.filter(i => m0.placed.has(i.id) && slotState(i) === 'open')) { const k = m0.placed.get(it.id);
