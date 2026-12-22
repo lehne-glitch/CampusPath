@@ -1204,7 +1204,6 @@ function viewReview() {
  <div class="head"><div><h1>Settings</h1><p>Change an answer and your map rebuilds.</p></div><a class="btn ghost" id="setReplace" href="#plan">Replace your DARS</a></div>
  ${saveCardHTML()}
  ${setupSettingsCard()}
- ${P.nextTerm && typeof pathCards === 'function' ? `<div class="card spaths" id="sPaths">${pathCards()}${pathEdited() ? '<div class="acts" style="gap:20px"><button class="tlink" id="mResetPath">Undo my map changes</button></div>' : ''}</div>` : ''}
  ${typeof tqSettingsCard === 'function' ? tqSettingsCard() : ''}
  <div class="card"><details class="dars-readout"><summary>What we read from your DARS</summary>
  ${gapNotes()}
@@ -1271,8 +1270,6 @@ bind[2] = () => {
   if (!S.profile) return;
   if (typeof bindTqSettings === 'function') bindTqSettings();
   bindMinors(); bindMajors2(); bindSetupSettings(); bindPlanTerm();
-  if (typeof bindPaths === 'function') bindPaths();
-  const rp = $('#mResetPath'); if (rp) rp.onclick = resetPath;
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editCard(b.dataset.edit));
   document.querySelectorAll('[data-year]').forEach(b => b.onclick = () => { S.profile.year = +b.dataset.year; S.plans = []; render(); });
   document.querySelectorAll('[data-deg]').forEach(b => b.onclick = () => { setDegree(b.dataset.deg); render(); toast(`Planning for a ${b.dataset.deg}`); });
