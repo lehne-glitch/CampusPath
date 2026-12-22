@@ -158,6 +158,14 @@ const regText = split.replace('Fa26 BA 101Z 001 4.00 RE\nINTRODUCTION TO BUSINES
   check('asks which term to plan, and nothing else', ids.join() === 'plan', ids.join());
   check('offers the registered term and the one after', P.planChoices.map(t.tKey).join() === 'Winter 2027,Spring 2027', P.planChoices.map(t.tKey).join());
   check('registered credits aren’t counted as in progress', P.ip === 13, P.ip);
+  { // the second map stat is progress so far, not a credits-by-graduation total that always reads 180 / 180
+    const html = run('viewMap()'), st = html.slice(html.indexOf('class="gstats"'), html.indexOf('class="nextsteps"'));
+    check('the map shows credits done out of the total, with what’s in progress and the terms to go', new RegExp(run('S.profile.earned') + ' / 180 credits done</b><span>13 in progress · \\d+ terms? to go').test(st) && !/Credits by graduation/.test(html), st.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
+    const e = run('S.profile.earned'); run('S.profile.earned = null');
+    const u = run('viewMap()');
+    check('with no credits earned on the DARS, it never shows a guessed number', !/credits done/.test(u) && /doesn’t show your credits earned/.test(u));
+    run('S.profile.earned = ' + e);
+  }
   { // a registered class taken off the map comes back with one click, right on the map
     run('Object.assign(M, M_BLANK()); setPlanTerm(S.profile, S.profile.planChoices[0])');
     const before = run('viewMap()');
@@ -594,11 +602,12 @@ console.log('Next term questions, Settings without a DARS, saving and loading a 
   check('with no conflicts, setup builds the map right away (no review screen)', run('S.step') === 4 && run('M.perTerm') === 18);
   // the term questions come before the Next term page
   run('TQ.done = false; TQ.a = null; TQ.draft = null; go(3, false, true)');
-  check('“Plan my schedule” opens Next term right away: no questions first, defaults applied, the tune panel open', run('S.step === 3 && S.week && TQ.done && TQ.tuneOpen') === true && /id="tqTune"[^]*Fit Winter 2027 to your life[^]*name="tune-format"[^]*name="tune-reg"[^]*name="tune-work"[^]*Times you can’t take classes[^]*Breaks and days on campus/.test(run('viewWeek()')));
-  check('“Looks good” folds the panel away', (() => { run('TQ.tuneOpen = false'); const ok = !/id="tqTune"/.test(run('viewWeek()')); return ok; })());
+  check('“Plan my schedule” opens Next term right away on default schedules, and the questions wait to open as a pop-up', run('S.step === 3 && S.week && TQ.done && TQ.sheetPending') === true && !/id="tqTune"/.test(run('viewWeek()')));
+  check('the pop-up asks everything on one sheet and ends with Show my schedules; no “Looks good”', (() => { const h = run('(() => { const o = openModal; openModal = x => { window.__m = x; }; tqSheetHTML && (window.__m = tqSheetHTML()); openModal = o; return window.__m; })()'); return /Fit Winter 2027 to your life[^]*name="tune-format"[^]*name="tune-reg"[^]*name="tune-work"[^]*Times you can’t take classes[^]*Breaks and days on campus[^]*id="tqGo"[^>]*>Show my schedules/.test(h) && !/Looks good|tqDone/.test(h) && !/Looks good|tqDone/.test(fs.readFileSync(path.join(ROOT, 'schedule.js'), 'utf8')); })());
+  run('TQ.sheetPending = false');
   run('TQ.draft = { ...tqDefaults(), format: "O" }; W.grid = { "M:2": "h" }; tqFinish()');
   check('after the questions: the Next term page, with the answers applied', run('S.step === 3 && S.week && TQ.done && W.fmt === "online" && S.modes === "PHO"') === true && /<h1>Next term · Winter 2027/.test(run('viewWeek()')));
-  check('the page has no answers box, only a note pointing to Settings; Settings has the answers, each editable', !/data-tqedit|Your answers/.test(run('viewWeek()')) && /class="note wkfoot"[^]*change it all in <b>Settings/.test(run('viewWeek()')) && /id="tqSettings"/.test(run('viewWeek()')) && (run('tqSettingsCard()').match(/data-tqedit=/g) || []).length === 5);
+  check('the page has no answers box, only a note that reopens the questions and names Settings; Settings has the answers, each editable', !/data-tqedit|Your answers/.test(run('viewWeek()')) && /class="note wkfoot"[^]*change them in <b>Settings/.test(run('viewWeek()')) && /id="tqChange"/.test(run('viewWeek()')) && (run('tqSettingsCard()').match(/data-tqedit=/g) || []).length === 5);
   check('the tabs: Explore majors, Graduation Map, Next term, Advisor (Import DARS is the homepage, Settings sits in the top-right corner); Next term marked while open', (() => { const h = run('(() => { let h = ""; const nav = { set innerHTML(v) { h = v; } }; const q = document.querySelector; document.querySelector = s => s === "#nav" ? nav : q(s); paintHeader(); document.querySelector = q; return h; })()'); const labels = (h.match(/>[^<]+<\/a>/g) || []).map(x => x.slice(1, -4)); return JSON.stringify(labels) === JSON.stringify(['Explore majors', 'Graduation Map', 'Next term', 'Advisor']) && /href="#plan\/current-term" aria-current="page"/.test(h) && !/href="#plan\/map" aria-current/.test(h); })());
   check('Settings is its own link in the top-right corner, after the tabs, and tab labels never wrap', (() => { const h = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); return /<nav class="nav" id="nav"[^>]*><\/nav>\s*<a class="navset" id="navSet" href="#plan\/settings">/.test(h) && /\.nav a\{white-space:nowrap/.test(h) && /\.navset\{[^}]*white-space:nowrap/.test(h); })());
   check('Import DARS is the homepage: the logo and #home open it, and it keeps the sample DARS and Explore majors links', /class="logo" href="#plan"/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')) && /X.on = false; go\(1\);/.test(fs.readFileSync(path.join(ROOT, 'hub.js'), 'utf8')) && /Try a sample DARS[^]*Explore majors without a DARS/.test(run('viewUpload()')));
@@ -791,11 +800,10 @@ console.log('Finding your way: Next term and Explore majors (sample DARS)');
 { const run = js => vm.runInContext(js, t.__ctx);
   run('Object.assign(M, M_BLANK())'); analyze(t, t.SAMPLE); run('buildMap(); W.sel = 0; W.memo = null');
   const n = run('wkBuild().sols.length');
-  run('TQ.tuneOpen = true'); const open = run('viewWeek()');
-  check('the schedules come first, right under the heading and the seat note, then the questions card; no jump button', n > 0 && !/id="wkJump"/.test(open) && open.indexOf('class="card wkres" id="wkRes"') < open.indexOf('id="tqTune"') && !/<div class="card/.test(open.slice(open.indexOf('</h1>'), open.indexOf('class="card wkres"'))) && /class="card wkres" id="wkRes"/.test(open), (open.match(/id="wkJump"[^<]*/) || ['no button, ' + n + ' schedules'])[0]);
-  check('“Looks good” says it hides the questions', /id="tqDone"[^>]*title="Hide these questions[^"]*"/.test(open) || /title="Hide these questions[^"]*"[^>]*id="tqDone"/.test(open));
+  const open = run('viewWeek()');
+  check('the schedules come first, right under the heading and the seat note, and no questions card on the page; no jump button', n > 0 && !/id="wkJump"/.test(open) && !/id="tqTune"/.test(open) && !/<div class="card/.test(open.slice(open.indexOf('</h1>'), open.indexOf('class="card wkres"'))) && /class="card wkres" id="wkRes"/.test(open), (open.match(/id="wkJump"[^<]*/) || ['no button, ' + n + ' schedules'])[0]);
+  check('the foot note reopens the questions with “Change my answers”', /class="note wkfoot"[^]*id="tqChange"[^>]*>Change my answers</.test(open));
   check('Next term says “change it in Settings” once, in the foot note, even with the questions open', /class="note wkfoot"[^]*Settings/.test(open) && !/Settings/.test(open.replace(/<div class="note wkfoot">[^]*?Save my times in this browser<\/button><\/span><\/div>/, '').replace(/<[^>]+>/g, ' ')) && !/stays? in Settings|any time in Settings/.test(fs.readFileSync(path.join(ROOT, 'schedule.js'), 'utf8')));
-  run('TQ.tuneOpen = false'); check('with the questions folded away, the questions card is gone and the schedules still lead', !/id="wkJump"/.test(run('viewWeek()')));
   // Explore majors: going back from a major's plan (← All majors or the browser's Back, both through exploreShow) returns to where you were
   run('var __st = []; scrollTo = (x, y) => __st.push(y); scrollY = 0; X.on = true; exploreShow(null)');
   const T = run('exploreMaps().find(m => /^Psychology/.test(m.title)).title');

@@ -124,25 +124,32 @@ function tqDraw() {
     TQ.step++; tqDraw();
   };
 }
-// The Next term page opens straight to schedules built on sensible defaults; on the first visit this panel sits open
-// below them, and every change rebuilds the schedules above right away. "Looks good" folds it away (Settings keeps it all).
-function tqTuneCard() {
-  if (!TQ.tuneOpen) return '';
+// The Next term page opens on schedules built from sensible defaults. The first visit opens these questions as one sheet,
+// like the map's setup pop-up; each answer rebuilds the schedules behind it right away. “Change my answers” reopens it.
+function tqSheetHTML() {
   const a = TQ.a, t = termName(wkTerm()), qs = tqQuestions(), row = id => {
     const q = qs.find(x => x.id === id);
     return `<fieldset class="qrow"><legend>${esc(q.q)}</legend><div class="qpills" role="${q.multi ? 'group' : 'radiogroup'}">${q.opts.map(([v, l, sub]) => `<label class="qpill"${sub ? ` title="${esc(sub)}"` : ''}><input type="${q.multi ? 'checkbox' : 'radio'}" name="tune-${id}" data-tune="${id}" value="${v}" ${tqPicked(q, a, v) ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div>${q.opts.filter(([v]) => tqPicked(q, a, v)).map(([v]) => tqExtra(q, a, v)).join('')}</fieldset>`;
   };
   const marked = Object.keys(W.grid || {}).length;
-  return `<div class="card tune" id="tqTune"><div class="tunehead"><div><h2 class="h2" style="margin:0">Fit ${t} to your life</h2><p class="small" style="margin:4px 0 0">Your schedules above already work with these. Change anything and they update right away.</p></div><button class="btn primary" id="tqDone" title="Hide these questions">Looks good</button></div>
+  return `<div class="mhead"><div><h2 style="margin:0">Fit ${t} to your life</h2><p class="small" style="margin:4px 0 0">Your schedules already work with these. Change anything that’s off, or just show them.</p></div><button class="x" data-close aria-label="Close">✕</button></div><div class="tune" id="tqTune">
     ${row('format')}${row('reg')}${row('work')}
     <details class="qrow"${marked || TQ.gridOpen ? ' open' : ''} id="tqGrid"><summary>Times you can’t take classes${marked ? '' : ' (work, commute, family…)'}</summary>${tqTimesHTML()}</details>
-    <fieldset class="qrow"><legend>Breaks and days on campus</legend>${tqPrefsHTML()}</fieldset></div>`;
+    <fieldset class="qrow"><legend>Breaks and days on campus</legend>${tqPrefsHTML()}</fieldset></div>
+    <div class="snav"><span></span><button class="btn primary" id="tqGo">Show my schedules</button></div>`;
 }
-function bindTune() {
-  const box = $('#tqTune'); if (!box) return;
-  const a = TQ.a, qs = tqQuestions(), keep = () => { const y = scrollY; tqApply(a); render(); scrollTo(0, y); };
+function tqSheet() {
+  if (!S.profile || !wkTerm()) return;
+  if (!TQ.a) TQ.a = tqDefaults();
+  const focus = document.activeElement && document.activeElement.closest && document.activeElement.closest('#modalRoot') ? document.activeElement : null, fsel = focus && (focus.id ? '#' + focus.id : focus.dataset && focus.dataset.tune ? `[data-tune="${focus.dataset.tune}"][value="${focus.value}"]` : '');
+  const box0 = $('#modalRoot .modal'), top = box0 ? box0.scrollTop : 0;
+  openModal(tqSheetHTML());
+  const md = $('#modalRoot .modal'); if (md && md.classList) { md.classList.add('setup', 'tq'); md.scrollTop = top; }
+  if (fsel) { const f = $('#modalRoot ' + fsel); if (f) f.focus(); }
+  const box = $('#tqTune');
+  const a = TQ.a, qs = tqQuestions(), keep = () => { tqApply(a); render(); tqSheet(); };
   const toggle = (v, on) => { let w = workList(a).filter(x => x !== v); if (on) { w = v === 'none' ? [] : w.filter(x => x !== 'none' && !(v === 'part' && x === 'full') && !(v === 'full' && x === 'part')); w.push(v); } return w.length ? w : ['none']; };
-  box.querySelectorAll('[data-tune]').forEach(r => r.onchange = () => { const q = qs.find(x => x.id === r.dataset.tune); a[q.id] = q.multi ? toggle(r.value, r.checked) : r.value; keep(); const f = document.querySelector(`[data-tune="${q.id}"][value="${r.value}"]`); if (f) f.focus(); });
+  box.querySelectorAll('[data-tune]').forEach(r => r.onchange = () => { const q = qs.find(x => x.id === r.dataset.tune); a[q.id] = q.multi ? toggle(r.value, r.checked) : r.value; keep(); });
   box.querySelectorAll('[data-tqfmt]').forEach(c => c.onchange = () => { a.fmt = [...box.querySelectorAll('[data-tqfmt]')].filter(x => x.checked).map(x => x.dataset.tqfmt); if (a.fmt.length) keep(); else toast('Pick at least one format'); });
   box.querySelectorAll('[data-tqk]').forEach(el => el.onchange = () => { a[el.dataset.tqk] = el.value.trim(); });
   const gd = $('#tqGrid'); if (gd) gd.ontoggle = () => { TQ.gridOpen = gd.open; };
@@ -151,7 +158,7 @@ function bindTune() {
   const clr = $('#wkClear'); if (clr) clr.onclick = () => { W.grid = {}; W.memo = null; keep(); };
   const prefs = () => { W.minBreak = +$('#wkBreak').value; W.maxDays = +$('#wkDays').value; W.fewDays = !!$('#wkFew').checked; W.memo = null; keep(); };
   ['#wkBreak', '#wkDays', '#wkFew'].forEach(id => { const el = $(id); if (el) el.onchange = prefs; });
-  $('#tqDone').onclick = () => { TQ.tuneOpen = false; render(); };
+  $('#tqGo').onclick = () => { closeModal(); render(); };
 }
 function tqRead(q) {
   const a = TQ.draft, root = $('#modalRoot'); if (!root || !root.querySelectorAll) return;
@@ -203,7 +210,7 @@ function bindTqSettings() {
 function tqFootNote(r) {
   const a = TQ.a || tqDefaults(), cr = (r.courses || []).reduce((s, c) => s + (c.cr || 0), 0);
   const heavy = workList(a).includes('full') && cr >= 16 ? ` A full-time job plus ${cr} credits is a very heavy week: you can move a class to a later term on your Graduation Map.` : '';
-  return `<div class="note wkfoot"><span aria-hidden="true">${ic('sliders')}</span><span style="flex:1;min-width:220px">Want to change your format, the times you can’t do, or anything else? You can change it all in <b>Settings</b>.${heavy}</span><span class="acts" style="margin:0"><button class="btn soft" id="tqSettings">Open Settings</button><button class="btn ghost" id="wkSaveT">Save my times in this browser</button></span></div>`;
+  return `<div class="note wkfoot"><span aria-hidden="true">${ic('sliders')}</span><span style="flex:1;min-width:220px">Want to change your format, the times you can’t do, or anything else? You can also change them in <b>Settings</b>.${heavy}</span><span class="acts" style="margin:0"><button class="btn soft" id="tqChange">Change my answers</button><button class="btn ghost" id="wkSaveT">Save my times in this browser</button></span></div>`;
 }
 
 /* ---------- ways to take a course: one section of each type, linked sections together ---------- */
@@ -494,14 +501,13 @@ function viewWeek() {
     : r.pick.length || r.left.length ? `<div class="card"><h2 class="h2">No schedule fits yet</h2><p class="small" style="margin:0">Every class with section times runs into your can’t-do times. See the decisions below.</p></div>` : '';
   // the schedules first, right under the seat note; what needs a decision or a caveat next; then the questions
   return `<section class="wrap">${head}${wkSeatNote(r.term)}${calCard || ''}${asks}${dataNote}${otherNote}${weekChangesNote()}${gapNotes()}${staleNote()}
-   ${tqTuneCard()}
    ${tqFootNote(r)}
    <p class="disclaim">CampusPath can’t register you; do that in myPSU.</p></section>`;
 }
 function bindWeek() {
   $('#wkBack').onclick = () => go(4);
-  bindTune();
-  const ta = $('#tqSettings'); if (ta) ta.onclick = () => go(2);
+  if (TQ.sheetPending) { TQ.sheetPending = false; tqSheet(); }
+  const ch = $('#tqChange'); if (ch) ch.onclick = tqSheet;
   const redo = () => { W.memo = null; render(); };
   document.querySelectorAll('[data-wksel]').forEach(b => b.onclick = () => { W.sel = +b.dataset.wksel; render(); });
   document.querySelectorAll('[data-wkask]').forEach(b => b.onclick = () => wkDecide(b.dataset.wkask, +b.dataset.i));

@@ -436,6 +436,13 @@ function itemBadge0(it) {
   const sl = it.code && seasonsLabel(it.code); return sl ? `<span class="mb">${sl}</span>` : '';
 }
 function dmPicker(opts, D) { return opts.length || D.how === 'off' ? `<select class="ctl" id="mDm" aria-label="PSU degree map">${D.map ? '' : `<option value="">${D.how === 'off' ? 'Map off' : 'Choose a PSU map'}</option>`}${opts.map(x => `<option value="${esc(x.title)}" ${D.map === x ? 'selected' : ''}>${esc(x.program)}</option>`).join('')}<option value="none" ${D.how === 'off' ? 'selected' : ''}>Don’t use a PSU map</option></select>` : ''; }
+function progressStat(P, m, grad) {
+  const fits = !m.unplaced.length && !m.creditShort && m.gradIdx >= 0, terms = fits ? m.gradIdx + 1 : 0;
+  const ip = P.ip ? `${P.ip} in progress` : '', left = fits ? `${terms} term${terms > 1 ? 's' : ''} to go` : '';
+  const sub = [ip, left].filter(Boolean).join(' · ');
+  if (P.earned == null) return `<div class="stat"><b>${left ? left.replace(/^./, c => c.toUpperCase()) : 'Credits earned not listed'}</b><span>Your DARS doesn’t show your credits earned</span></div>`;
+  return `<div class="stat"><b>${P.earned} / ${m.total} credits done</b><span>${sub || 'Your progress so far'}</span></div>`;
+}
 function viewMap() {
   const P = S.profile, C = campus(), m = buildMap(), T = m.perTerm;
   // "late" only means something against a deadline the student set (or classes that don't fit at all)
@@ -469,7 +476,7 @@ ${m.covered.length ? `<div class="note"><span>${ic('note')}</span><span><b>Cover
  <div class="head"><div><h1>Your graduation map</h1><p>${esc(P.major || 'Your program')}${P.degree ? ', ' + P.degree : ''}${P.option ? ' · ' + esc(P.option) + ' option' : ''}</p></div></div>
  <div class="gstats">
   <div class="stat"><b style="color:${late ? 'var(--danger)' : 'var(--success)'}">${m.unplaced.length || m.creditShort ? 'Later than shown' : tKey(grad)}</b><span>Projected graduation${finish ? ' · ' + finish : ''}</span></div>
-  <div class="stat"><b>${Math.min(m.total, m.projected)} / ${m.total}</b><span>Credits by graduation</span></div>
+  ${progressStat(P, m, grad)}
  </div>
  <ol class="nextsteps" aria-label="Next steps">
   <li class="${nOpen ? '' : 'done'}"><button class="tlink" id="mNextOpen" data-jumpopen ${nOpen ? '' : 'disabled'} title="Go to the next class to choose">Choose your open classes</button><span class="small">${nOpen ? `${nOpen} left${oc.sugg ? ` (${oc.sugg} suggested)` : ''}` : 'Done'}</span></li>
