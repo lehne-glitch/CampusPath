@@ -176,7 +176,7 @@ function bindSlotBlock(it, sb) {
   const root = $('#modalRoot .slotblk'); if (!root) return;
   const done = msg => { closeModal(); render(); toast(msg); };
   bindOptionList(root, sb.rows, it.code, sb.where, sb.allowAnyway, code => {
-    const g0 = MAP.gradIdx, u0 = MAP.unplaced.length, old = M.picks[it.id];
+    const g0 = MAP.gradIdx, u0 = MAP.unplaced.length, old = M.picks[it.id], at0 = new Map(MAP.placed);
     M.picks[it.id] = code; closeModal(); render();
     // a choice that pushes graduation back or leaves classes unplaced: say so, with Undo
     if (MAP.unplaced.length > u0 || MAP.gradIdx > g0) {
@@ -184,7 +184,10 @@ function bindSlotBlock(it, sb) {
        <p class="small" style="margin:0">${MAP.unplaced.length > u0 ? `${MAP.unplaced.length - u0} more required class${MAP.unplaced.length - u0 > 1 ? 'es' : ''} no longer fit in this map.` : `Your projected graduation moves from <b>${tKey(MAP.terms[g0])}</b> to <b>${tKey(MAP.terms[MAP.gradIdx])}</b>.`} That can happen when ${esc(code)} runs in fewer terms or other classes need it first.</p>
        <div class="acts"><button class="btn primary" id="slotBack">Undo</button><button class="btn ghost" data-close>Keep ${esc(code)}</button></div>`);
       $('#slotBack').onclick = () => { if (old) M.picks[it.id] = old; else delete M.picks[it.id]; closeModal(); render(); toast('Undone'); };
-    } else toast(`${code} chosen for ${slotName(it)}. Later classes that need it moved to fit`);
+    } else {                                                                      // say classes moved only when some did
+      const moved = MAP.items.filter(x => x.id !== it.id && at0.has(x.id) && MAP.placed.has(x.id) && at0.get(x.id) !== MAP.placed.get(x.id)).length;
+      toast(`${code} chosen for ${slotName(it)}${moved ? `. ${moved} other class${moved > 1 ? 'es' : ''} moved to fit` : ''}`);
+    }
   });
   const kp = $('#slotKeep'); if (kp) kp.onclick = () => { M.picks[it.id] = it.code; done(`Keeping ${it.code}`); };
   const un = $('#slotUndo'); if (un) un.onclick = () => { delete M.picks[it.id]; done(it.suggestedCode ? `Back to ${it.suggestedCode}` : it.choice ? 'Back to a suggestion' : 'Choice cleared. The slot is open again'); };
