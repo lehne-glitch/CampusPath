@@ -803,6 +803,18 @@ console.log('Settings and Advisor: design review fixes');
   check('upper-division credits and credits to go aren’t shown as errors just for being unmet', !/<b style="color:var\(--danger\)">\d+ \/ \d+<\/b><span>Upper-division/.test(rv) && !/class="chip bad"[^>]*>\d+ credits to go/.test(rv));
   check('Settings has one way to replace your DARS', (rv.match(/Replace your DARS|Import a new DARS/g) || []).length === 1);
   check('optional second major and minor use soft buttons, not the primary style', !/btn primary/.test(run('major2ReviewCard()') + run('minorReviewCard()')));
+  check('the minor and second-major cards only list and remove; adding goes through the setup answer “A minor, certificate or double major?”', (() => {
+    const cards = run('minorReviewCard() + major2ReviewCard()'), seen = [];
+    const ok = !/data-mdars|data-m2dars|Add my minor’s DARS|Add another minor’s DARS|Add my second major’s DARS|Add it here/.test(cards) && (cards.match(/data-plusedit/g) || []).length >= 2 && /data-mcompare/.test(cards);
+    run('globalThis.__os = openSetup; openSetup = (mode, at) => { globalThis.__seen = [mode, setupQuestions()[at] && setupQuestions()[at].id]; }; openPlusAnswer(); openSetup = globalThis.__os');
+    return ok && run('__seen[1]') === 'plus';
+  })());
+  check('removing a minor that came from the setup answer clears that answer, so a rebuild doesn’t add it back', (() => {
+    const had = run('JSON.stringify({ a: SETUP.a, minors: S.profile.minors || [] })');
+    run('SETUP.a = { ...(SETUP.a || setupDefaults()), plus: "minor" }; S.profile.minors = [...(S.profile.minors || []), { id: "zz-test", name: "Test minor", src: "bulletin", sections: [], fromSetup: true }]; removeMinor("zz-test")');
+    const ok = run('SETUP.a.plus') === 'none' && !run('S.profile.minors.some(m => m.id === "zz-test")');
+    vm.runInContext('(h => { SETUP.a = h.a; S.profile.minors = h.minors; rebuildMinors(S.profile); })(' + had + ')', t.__ctx); return ok;
+  })());
   const edits = rv.match(/<button[^>]*data-edit="[^"]*"[^>]*>/g) || [];
   check('every card Edit is a link styled like the settings table’s Edit, and says what it edits', edits.length >= 4 && edits.every(b => /class="tlink"/.test(b) && /aria-label="Edit: [^"]+"/.test(b)), edits.join(' '));
   check('the DARS cards sit in one grid, so no card is left alone in a row', (rv.match(/class="prow"/g) || []).length === 1);

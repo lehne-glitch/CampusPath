@@ -91,7 +91,12 @@ function rebuildMinors(P) {
   applyDegree(P); S.plans = [];
 }
 function addMinor(m) { const P = S.profile; P.minors = (P.minors || []).filter(x => x.id !== m.id); P.minors.push(m); M.minorLate = false; rebuildMinors(P); }
-function removeMinor(id) { const P = S.profile; P.minors = (P.minors || []).filter(x => x.id !== id); rebuildMinors(P); S.sel = 0; if (S.step === 3) buildPlans(); render(); }
+// removing the program the setup answer added also clears that answer, so a later rebuild doesn't bring it back
+function clearPlusIf(m) { if (m && (m.fromSetup || m.viaSetup) && typeof SETUP === 'object' && SETUP.a) SETUP.a.plus = 'none'; }
+// every way to add a second program opens the setup answer “A minor, certificate or double major?”
+const plusEditBtn = (label = 'Edit', cls = 'tlink') => `<button class="${cls}" data-plusedit aria-label="${label === 'Edit' ? 'Edit: A minor, certificate or double major?' : esc(label)}">${esc(label)}</button>`;
+function openPlusAnswer() { const i = setupQuestions().findIndex(q => q.id === 'plus'); openSetup(SETUP.a ? 'edit' : 'first', i); }
+function removeMinor(id) { const P = S.profile; clearPlusIf((P.minors || []).find(x => x.id === id)); P.minors = (P.minors || []).filter(x => x.id !== id); rebuildMinors(P); S.sel = 0; if (S.step === 3) buildPlans(); render(); }
 
 /* ---------- is this report a minor's? ---------- */
 const hasMajorBlock = P => P.sections.some(s => s.kind === 'major' || s.kind === 'option') || !!P.degreeBlock;
@@ -174,12 +179,12 @@ function minorNotes(m) {
 function minorReviewCard() {
   const P = S.profile, list = P.minors || [];
   const inDars = P.baseSections ? P.baseSections.some(s => s.kind === 'minor') : P.rawSections.some(s => s.kind === 'minor');
-  return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="ohead"><div><h2 class="h2">Minor <span class="small">optional</span></h2><div class="small">${inDars ? 'Your DARS already includes a minor, so its classes are in your plan.' : 'PSU runs a minor’s DARS separately. Add it here as a second report.'}</div></div></div>
-   ${list.map(m => { const L = minorLeft(m); return `<div class="srow" style="flex-wrap:wrap"><span><b>${esc(m.name)}</b><br><span class="small">${m.done || !L.rows.length ? 'Nothing left to take' : `About ${L.cr} credits left`}</span></span><span class="chips">${minorTag(m)}${m.src === 'bulletin' || m.old ? '<button class="chip violet" data-mdars>Add its DARS</button>' : ''}<button class="chip slate" data-mrm="${esc(m.id)}">✕ Remove</button></span></div>${minorNotes(m).length ? `<ul class="gnotes small">${minorNotes(m).map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`; }).join('')}
-   <div class="acts"><button class="btn soft" data-mdars>${list.length ? 'Add another minor’s DARS' : 'Add my minor’s DARS'}</button><button class="btn ghost" data-mcompare>Explore PSU minors</button></div></div>`;
+  return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="ohead"><div><h2 class="h2">Minor</h2>${inDars ? '<div class="small">Your DARS already includes a minor, so its classes are in your plan.</div>' : list.length ? '' : '<div class="small">None added.</div>'}</div>${plusEditBtn()}</div>
+   ${list.map(m => { const L = minorLeft(m); return `<div class="srow" style="flex-wrap:wrap"><span><b>${esc(m.name)}</b><br><span class="small">${m.done || !L.rows.length ? 'Nothing left to take' : `About ${L.cr} credits left`}</span></span><span class="chips">${minorTag(m)}${m.src === 'bulletin' || m.old ? plusEditBtn('Add its DARS', 'chip violet') : ''}<button class="chip slate" data-mrm="${esc(m.id)}">✕ Remove</button></span></div>${minorNotes(m).length ? `<ul class="gnotes small">${minorNotes(m).map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`; }).join('')}
+   <div class="acts"><button class="tlink" data-mcompare>Explore PSU minors</button></div></div>`;
 }
 function bindMinors() {
-  document.querySelectorAll('[data-mdars]').forEach(b => b.onclick = () => minorDarsModal());
+  document.querySelectorAll('[data-plusedit]').forEach(b => b.onclick = openPlusAnswer);
   document.querySelectorAll('[data-mcompare]').forEach(b => b.onclick = () => compareMinors());
   document.querySelectorAll('[data-mrm]').forEach(b => b.onclick = () => removeMinor(b.dataset.mrm));
   document.querySelectorAll('[data-mcr2]').forEach(b => b.onclick = () => { M.perTerm = +b.dataset.mcr2; S.fourOk = false; if (S.step === 3) buildPlans(); render(); toast(`Planning ${b.dataset.mcr2} credits a term on your map`); });
@@ -274,7 +279,7 @@ function readMajor2Dars(raw) {
   const P2 = parseDars(raw);
   if (!P2.rows.length && !P2.sections.length) return { error: 'That doesn’t look like a DARS report. Copy the whole Audit Results page for your second major.' };
   const secs = P2.sections.filter(s => s.kind === 'major' || s.kind === 'option');
-  if (!secs.length) return { error: looksLikeMinor(P2) ? 'This looks like a <b>minor’s</b> DARS. Add it under “Minor” instead.' : 'CampusPath found the report but no major requirements in it. The part that lists them may not have copied.' };
+  if (!secs.length) return { error: looksLikeMinor(P2) ? 'This looks like a <b>minor’s</b> DARS. Choose “Adding a minor” instead.' : 'CampusPath found the report but no major requirements in it. The part that lists them may not have copied.' };
   const name = P2.major || P2.programTitle;
   if (!name) return { error: 'CampusPath couldn’t tell which major this is.' };
   if (sameProgram(name, P.major) && (P2.option || '') === (P.option || '')) return { error: `This is the same major you already loaded (${esc(P.major)}). Run an audit for your <b>second</b> major and paste that one.` };
@@ -294,7 +299,7 @@ function finishMajor2(mj) {
   for (const e of R.allElectives) if (e.sec.major2 === mj.name && e.unknownAmt) gaps.push({ id: 'area:' + e.id, need: 'map', title: `How many credits do you still need for “${e.name}” in ${mj.name}?`, why: 'Your second major’s report lists this as unfinished but doesn’t say how much is left.', input: { type: 'number', min: 1, max: 60, placeholder: 'credits' }, unsure: 'I’m not sure', unsureEffect: `“${e.name}” (${mj.name}) isn’t placed in your map.` });
   if (gaps.length) openGaps(gaps, { done, back: () => { removeMajor2(mj.id); major2DarsModal(); } }); else done();
 }
-function removeMajor2(id) { const P = S.profile; P.majors2 = (P.majors2 || []).filter(x => x.id !== id); rebuildMinors(P); S.sel = 0; if (S.step === 3) buildPlans(); render(); }
+function removeMajor2(id) { const P = S.profile; clearPlusIf((P.majors2 || []).find(x => x.id === id)); P.majors2 = (P.majors2 || []).filter(x => x.id !== id); rebuildMinors(P); S.sel = 0; if (S.step === 3) buildPlans(); render(); }
 function major2Overlap(mj) {
   const first = new Set((S.profile.baseSections || []).filter(s => s.kind === 'major' || s.kind === 'option').flatMap(s => s.subs.flatMap(b => b.codes.filter(c => !isWild(c)))));
   return [...new Set(mj.sections.flatMap(s => s.subs.flatMap(b => b.codes.filter(c => !isWild(c) && first.has(c)))))];
@@ -302,15 +307,15 @@ function major2Overlap(mj) {
 function major2ReviewCard() {
   const P = S.profile, list = P.majors2 || [];
   const both = (P.baseSections || P.rawSections).filter(s => s.kind === 'major').length > 1;
-  return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="ohead"><div><h2 class="h2">Second major <span class="small">optional</span></h2><div class="small">${both ? 'Your DARS already lists more than one major, so both are in your plan.' : 'Doing a double major? PSU runs each major’s DARS separately. Add your second one here and its classes join your plan as required work.'}</div></div></div>
+  return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="ohead"><div><h2 class="h2">Second major</h2>${both ? '<div class="small">Your DARS already lists more than one major, so both are in your plan.</div>' : list.length ? '' : '<div class="small">None added.</div>'}</div>${plusEditBtn()}</div>
    ${list.map(m => { const L = minorLeft(m, x => x.sec.major2 === m.name), ov = major2Overlap(m), notes = [...(m.warn || [])];
       if (m.old) notes.push('You’ve updated your first major’s DARS since adding this. Add your second major’s new DARS too.');
       if (ov.length) notes.push(`${ov.slice(0, 5).join(', ')}${ov.length > 5 ? '…' : ''} ${ov.length > 1 ? 'count' : 'counts'} in both majors, so ${ov.length > 1 ? 'they’re' : 'it’s'} planned once. Ask an advisor how many classes PSU lets you share between the two.`);
       notes.push('A double major often means more than 180 credits or extra terms. Check the map to see when you’d graduate.');
-      return `<div class="srow" style="flex-wrap:wrap"><span><b>${esc(m.name)}</b>${m.option ? `<span class="small"> → ${esc(m.option)} option</span>` : ''}<br><span class="small">${m.done || !L.rows.length ? 'Nothing left to take' : `About ${L.cr} credits left${ov.length ? ', counting classes shared with your first major' : ''}`}</span></span><span class="chips">${m.old ? chip('From your earlier DARS', 'warn') : m.src === 'bulletin' ? chip('From PSU’s Bulletin, checked against your DARS', 'teal') : chip('From its DARS', 'ok')}${m.old ? '<button class="chip violet" data-m2dars>Add its new DARS</button>' : ''}<button class="chip slate" data-m2rm="${esc(m.id)}">✕ Remove</button></span></div><ul class="gnotes small">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`; }).join('')}
-   ${list.length ? '' : `<div class="acts"><button class="btn soft" data-m2dars>Add my second major’s DARS</button></div>`}</div>`;
+      return `<div class="srow" style="flex-wrap:wrap"><span><b>${esc(m.name)}</b>${m.option ? `<span class="small"> → ${esc(m.option)} option</span>` : ''}<br><span class="small">${m.done || !L.rows.length ? 'Nothing left to take' : `About ${L.cr} credits left${ov.length ? ', counting classes shared with your first major' : ''}`}</span></span><span class="chips">${m.old ? chip('From your earlier DARS', 'warn') : m.src === 'bulletin' ? chip('From PSU’s Bulletin, checked against your DARS', 'teal') : chip('From its DARS', 'ok')}${m.old ? plusEditBtn('Add its new DARS', 'chip violet') : ''}<button class="chip slate" data-m2rm="${esc(m.id)}">✕ Remove</button></span></div><ul class="gnotes small">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`; }).join('')}
+</div>`;
 }
 function bindMajors2() {
-  document.querySelectorAll('[data-m2dars]').forEach(b => b.onclick = () => major2DarsModal());
+  document.querySelectorAll('[data-plusedit]').forEach(b => b.onclick = openPlusAnswer);
   document.querySelectorAll('[data-m2rm]').forEach(b => b.onclick = () => removeMajor2(b.dataset.m2rm));
 }
