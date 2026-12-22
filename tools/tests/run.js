@@ -549,7 +549,65 @@ console.log('Current term questions, Settings without a DARS, saving and loading
   check('Settings is its own link in the top-right corner, after the tabs, and tab labels never wrap', (() => { const h = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); return /<nav class="nav" id="nav"[^>]*><\/nav>\s*<a class="navset" id="navSet" href="#plan\/settings">/.test(h) && /\.nav a\{white-space:nowrap/.test(h) && /\.navset\{[^}]*white-space:nowrap/.test(h); })());
   check('Import DARS is the homepage: the logo and #home open it, and it keeps the sample DARS and Explore majors links', /class="logo" href="#plan"/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')) && /X.on = false; go\(1\);/.test(fs.readFileSync(path.join(ROOT, 'hub.js'), 'utf8')) && /Try a sample DARS[^]*Explore majors without a DARS/.test(run('viewUpload()')));
   check('the homepage shows on first load at #plan too (it used to come up blank), with Try a sample DARS and Explore majors both on it', fs.readFileSync(path.join(ROOT, 'hub.js'), 'utf8').includes("if (h === routeOf() && $('#view') && $('#view').innerHTML) return;") && /id="sample">Try a sample DARS<\/button>[\s\S]*id="explore">Explore majors without a DARS/.test(run('viewUpload()')));
-  check('Explore majors has a spot for the coming interest quiz', /class="note xquiz"[^]*interest quiz is coming here soon/.test(run('(X.title = null, viewExplore())')));
+  // the interest quiz, driven through its buttons: a small fake page holds the buttons the student clicks, the list and the live line
+  { run(`var QT = (() => {
+      const U = { ids: {}, cache: {}, focused: null, hashWrites: 0, stored: 0, saved: { render, document, location: typeof location === 'object' ? location : undefined } };
+      const node = data => { const n = { dataset: data, attrs: {}, cls: {}, innerHTML: '', textContent: '', focus() { U.focused = n; } };
+        n.classList = { toggle: (c, v) => { n.cls[c] = !!v; }, add: c => { n.cls[c] = true; }, remove: c => { n.cls[c] = false; } };
+        n.setAttribute = (k, v) => { n.attrs[k] = String(v); }; return n; };
+      const camel = s => s.replace(/-(\\w)/g, (_, c) => c.toUpperCase());
+      // the buttons with a data-NAME attribute, read from the part of the page that holds them (kept until that part is redrawn)
+      const buttons = name => { const src = name === 'xfield' ? U.ids.xfieldsbox.innerHTML : name === 'xopen' ? U.ids.xres.innerHTML : U.page, key = name + '\\u0000' + src;
+        if (!U.cache[key]) U.cache[key] = [...src.matchAll(new RegExp('<button([^>]*) data-' + name + '="([^"]*)"([^>]*)>', 'g'))].map(m => { const n = node({ [camel(name)]: m[2] }), a = m[1] + m[3];
+          n.attrs['aria-pressed'] = (a.match(/aria-pressed="(\\w+)"/) || [])[1]; n.cls.on = /class="[^"]*\\bon\\b/.test(a); return n; });
+        return U.cache[key]; };
+      U.render = () => { U.page = viewExplore(); U.cache = {}; U.ids = {}; for (const m of U.page.matchAll(/id="([\\w-]+)"/g)) U.ids[m[1]] = node({});
+        U.ids.xres.innerHTML = exploreList(); U.ids.xfieldsbox.innerHTML = exploreFieldChips(); bindExplore(); };
+      U.doc = { ...document, querySelectorAll: s => { const m = s.match(/^\\[data-([\\w-]+)\\]$/); return m ? buttons(m[1]) : []; },
+        querySelector: s => { let m = s.match(/^#([\\w-]+)$/); if (m) return U.ids[m[1]] || null; m = s.match(/^\\[data-([\\w-]+)(?:="(.*)")?\\]$/); if (!m) return null;
+          return buttons(m[1]).find(b => m[2] == null || b.dataset[camel(m[1])] === m[2]) || null; } };
+      U.pill = v => buttons('xquiz').find(b => b.dataset.xquiz === v);
+      U.click = (name, v) => buttons(name).find(b => b.dataset[camel(name)] === v).onclick();
+      U.fields = () => [...U.ids.xres.innerHTML.matchAll(/id="xf-(\\w+)"/g)].map(m => m[1]).join(',');
+      U.majors = () => [...U.ids.xres.innerHTML.matchAll(/<h2 class="h3 xfh"[^>]*>[^<]*<span class="small">(\\d+)<\\/span>/g)].reduce((s, m) => s + +m[1], 0);
+      U.start = () => { document = U.doc; render = U.render; scrollY = 0;
+        location = { get hash() { return '#explore-majors'; }, set hash(v) { U.hashWrites++; } };
+        const ls = localStorage.setItem; localStorage.setItem = (...a) => { U.stored++; return ls.apply(localStorage, a); };
+        sessionStorage = { getItem: () => null, setItem() { U.stored++; }, removeItem() { U.stored++; } }; U.ls = ls;
+        X.on = true; X.title = null; X.q = ''; X.deg = 'all'; X.field = 'all'; X.quiz = false; X.picks = {}; U.render(); };
+      U.stop = () => { document = U.saved.document; render = U.saved.render; localStorage.setItem = U.ls; X.on = false; X.quiz = false; X.picks = {}; X.q = ''; X.deg = 'all'; X.field = 'all'; };
+      return U; })(); var scrollY = 0, sessionStorage; QT.start()`);
+    const qt = js => run(`(() => { const U = QT; return ${js}; })()`);
+    const closed = qt('U.page');
+    check('quiz: Explore majors opens with the “Not sure?” note as the way in, the questions closed and no “coming soon”', /class="note xquiz"[^]*Not sure which major fits you\?[^]*<button id="xquizOpen">Try the interest quiz<\/button>/.test(closed) && !/data-xquiz=|coming soon/.test(closed));
+    qt('U.ids.xquizOpen.onclick()');
+    const open = qt('U.page'), box = (open.match(/<section class="card xquizbox"[^]*?<\/section>/) || [''])[0];
+    check('quiz: it opens inline above the list, with the heading, “Suggestions from CampusPath, not PSU” and focus on the first answer', !!box && open.indexOf('xquizbox') < open.indexOf('id="xres"') && /<h2 class="h3" id="xquizh">[^<]+<\/h2><p class="small"[^>]*>Suggestions from CampusPath, not PSU<\/p>/.test(box) && qt('U.focused && U.focused.dataset.xquiz') === 'work:0');
+    const groups = [...box.matchAll(/<div role="group" aria-labelledby="([\w-]+)"><b id="([\w-]+)">([^<]+)<\/b>/g)];
+    check('quiz: four questions, each a group named by its bold question line, in the approved wording', groups.length === 4 && groups.every(g => g[1] === g[2]) && JSON.stringify(groups.map(g => g[3])) === JSON.stringify(['What kind of work sounds most like you?', 'Which classes did you enjoy most?', 'Where would you like to spend a workday?', 'What do you want your work to change?']), groups.map(g => g[3]).join(' | '));
+    check('quiz: answers are the plain pill buttons (pill lg, aria-pressed), no icons; every answer points to real fields', (box.match(/<button class="pill lg " data-xquiz="[\w:]+" aria-pressed="false">/g) || []).length === 20 && !/class="ic"|<svg/.test(box) && run('QUIZ.every(q => q.answers.every(a => a.fields.length && a.fields.every(f => EXPLORE_FIELDS.some(x => x[0] === f))))') === true);
+    const allFields = qt('U.fields()'), allMajors = qt('U.majors()');
+    qt('U.click("xquiz", "work:0")');   // Making or performing things → arts
+    check('quiz: picking “Making or performing things” narrows the list to arts, presses that pill and the matching field pill', qt('U.fields()') === 'arts' && qt('U.pill("work:0").attrs["aria-pressed"]') === 'true' && qt('U.pill("work:0").cls.on') === true && /data-xfield="arts" aria-pressed="true"/.test(qt('U.ids.xfieldsbox.innerHTML')) && /data-xfield="all" aria-pressed="false"/.test(qt('U.ids.xfieldsbox.innerHTML')), qt('U.fields()'));
+    check('quiz: the polite live line reads “Showing N majors in 1 field”', qt('U.ids.xlive.textContent') === `Showing ${qt('U.majors()')} majors in 1 field` && /<p class="sr" id="xlive" aria-live="polite"><\/p>/.test(open), qt('U.ids.xlive.textContent'));
+    qt('U.click("xquiz", "classes:4")');   // Social studies or psychology → social
+    check('quiz: answers add up (arts and social sciences)', qt('U.fields()') === 'arts,social' && qt('U.ids.xlive.textContent') === `Showing ${qt('U.majors()')} majors in 2 fields`, qt('U.fields()'));
+    qt('U.click("xquiz", "work:1")');   // another answer to the same question replaces the first
+    check('quiz: one pick per question: a second answer replaces the first', qt('U.pill("work:0").attrs["aria-pressed"]') === 'false' && qt('U.pill("work:1").attrs["aria-pressed"]') === 'true' && qt('U.fields()') === 'tech,social', qt('U.fields()'));
+    qt('U.click("xquiz", "work:1")');
+    check('quiz: clicking the picked answer again unpicks it', qt('U.pill("work:1").attrs["aria-pressed"]') === 'false' && qt('U.fields()') === 'social', qt('U.fields()'));
+    run('X.q = "music"'); qt('U.click("xquiz", "place:0")'); qt('U.click("xquiz", "place:0")');   // a search for music while the answers point to social sciences
+    const miss = qt('U.ids.xres.innerHTML');
+    check('quiz: when nothing lines up, the plain note says so and the list still shows the majors (here, music)', /class="note xmiss"[^]*Nothing lined up with those answers, which is common\. Here are all PSU majors; try Browse by field or change an answer\./.test(miss) && /id="xf-arts"/.test(miss) && /Music/.test(miss) && /^Nothing lined up with those answers\. Showing \d+ majors? in \d+ fields?$/.test(qt('U.ids.xlive.textContent')), qt('U.ids.xlive.textContent'));
+    run('X.q = ""'); qt('U.ids.xquizClear.onclick()');
+    check('quiz: “Clear answers” unpicks every answer and brings back every field', qt('U.fields()') === allFields && qt('U.majors()') === allMajors && qt('Object.values(U.cache).flat().filter(b => b.dataset.xquiz).every(b => b.attrs["aria-pressed"] !== "true")') && !/Nothing lined up/.test(qt('U.ids.xres.innerHTML')) && qt('U.ids.xlive.textContent') === `Showing ${allMajors} majors in ${allFields.split(',').length} fields`, qt('U.fields()'));
+    qt('U.click("xquiz", "change:4")'); run('X.deg = "B.S."'); qt('U.click("xquiz", "change:4")'); qt('U.click("xquiz", "change:4")');   // The planet → science, B.S. only
+    check('quiz: answers work with the degree filter (science, B.S. plans only)', qt('U.fields()') === 'science' && !/B\.A\. 4-year plan/.test(qt('U.ids.xres.innerHTML')) && /B\.S\. 4-year plan/.test(qt('U.ids.xres.innerHTML')));
+    run('X.deg = "all"'); qt('U.click("xfield", "business")');
+    check('quiz: choosing a field in Browse by field takes over from the answers (they unpress)', qt('U.fields()') === 'business' && !/aria-pressed="true"[^>]*>/.test((qt('U.page').match(/<section class="card xquizbox"[^]*?<\/section>/) || [''])[0]) && !/data-xquiz="[\w:]+" aria-pressed="true"/.test(qt('U.page')));
+    check('quiz: nothing goes in the URL or browser storage, and the address stays #explore-majors', qt('U.hashWrites') === 0 && qt('U.stored') === 0 && (() => { vm.runInContext(fs.readFileSync(path.join(ROOT, 'hub.js'), 'utf8').match(/function routeOf\(\) \{[^]*?\n\}/)[0], t.__ctx); return run('X.picks = { work: 0 }, routeOf()') === '#explore-majors'; })());
+    check('quiz: on phones (600 px or narrower) the pills wrap and are at least 44 px tall', /\.chips\{display:flex;flex-wrap:wrap/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')) && /@media \(max-width:600px\)\{\s*[^}]*\.pill,[^{}]*\{min-height:44px\}/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')));
+    run('QT.stop()'); }
   check('Explore majors is organized by field: clickable field buttons, the list grouped under field headings, search still works inside a field', (() => { run('X.title = null; X.q = ""; X.field = "all"'); const h = run('viewExplore()'); run('X.field = "business"'); const b = run('exploreList()'); run('X.q = "fin"'); const s = run('exploreList()'); run('X.q = ""; X.field = "all"'); return /data-xfield="business"/.test(h) && /id="xf-arts"[^]*id="xf-business"/.test(h) && /Business Administration: Accounting/.test(b) && !/Anthropology/.test(b) && /Business Administration: Finance/.test(s) && !/Accounting/.test(s) && run('exploreMaps().every(m => exploreField(m.program) !== "other")'); })());
   check('the route is #plan/current-term', /current-term/.test(fs.readFileSync(path.join(ROOT, 'hub.js'), 'utf8')));
   check('the GPA calculator is set aside: no link to it, and #gpa opens the homepage', !/href="#gpa"/.test(run('viewReview()')) && /base === '#gpa' && GPA_ON/.test(fs.readFileSync(path.join(ROOT, 'hub.js'), 'utf8')) && /const GPA_ON = false;/.test(fs.readFileSync(path.join(ROOT, 'hub.js'), 'utf8')));
