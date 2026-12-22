@@ -291,7 +291,7 @@ function advWorksheet(D) {
   const map = `<table><thead><tr><th>Term</th><th>Classes</th><th class="wscr">Cr.</th></tr></thead><tbody>${D.terms.map(t => `<tr><td><b>${esc(t.key)}</b>${t.marks.length ? `<span class="wssub">${esc(t.marks.join(', '))}</span>` : ''}</td><td>${esc([...t.rows.map(r => r.short), ...(t.open ? [`${t.open} open credit${t.open > 1 ? 's' : ''}`] : [])].join(', '))}</td><td class="wscr">${t.credits}</td></tr>`).join('')}</tbody></table>`;
   return `<article class="worksheet printonly" aria-label="Advising worksheet">
    <header class="wshead"><h2>Advising worksheet</h2><p>${esc(D.program)} · ${esc(D.date)}</p><p class="wsfill"><span class="wsline">Advisor:<i></i></span><span class="wsline">Meeting date:<i></i></span></p></header>
-   <dl class="wsglance"><div><dt>Projected graduation</dt><dd>${esc(g.grad)}</dd></div><div><dt>Credits done / needed</dt><dd>${g.known ? `${g.earned}${g.ip ? ` + ${g.ip} in progress` : ''} / ${g.total}` : 'Not on the DARS'}</dd></div><div><dt>Terms left</dt><dd>${g.termsLeft}</dd></div><div><dt>Path</dt><dd>${esc(D.pathName)}<span class="wssub">${esc(D.pace)}</span></dd></div></dl>
+   <dl class="wsglance"><div><dt>Projected graduation</dt><dd>${esc(g.grad)}</dd></div><div><dt>Credits done / needed</dt><dd>${g.known ? `${g.earned} / ${g.total}${g.ip ? `<span class="wssub">+ ${g.ip} in progress</span>` : ''}` : 'Not on the DARS'}</dd></div><div><dt>Terms left</dt><dd>${g.termsLeft}</dd></div><div><dt>Path</dt><dd>${esc(D.pathName)}<span class="wssub">${esc(D.pace)}</span></dd></div></dl>
    ${D.deadline ? `<p class="wssub">${esc(D.deadline)}</p>` : ''}
    ${sec('Questions to cover', qs)}
    ${sec(`Next term: ${esc(D.nextName)} registration`, next)}
@@ -349,7 +349,7 @@ function advPdf() {
     return { h: h + 4, draw: y0 => { doc.rect(L + indent, y0 - h, W - indent, h, NOTE_BG); doc.rect(L + indent, y0 - h, 2.5, h, BAR); doc.text(x, y0 - pad - size, lab, 'F2', size, INK); lines.forEach((ln, i) => doc.text(x + labW, y0 - pad - size - i * lh, ln, 'F1', size, INK)); } }; };
   const H2 = (text, num) => ({ h: 30, draw: y0 => { if (num) { doc.rect(L, y0 - 21, 16, 16, INK); T(L + 8, y0 - 17, String(num), 'F2', 10, WHITE, 'center'); } T(L + (num ? 22 : 0), y0 - 17, text, 'F2', 13, INK); doc.line(L, y0 - 25, L + W, y0 - 25, INK, 0.8); } });
   const H3 = text => P(text, { bold: true, size: 10.5, gap: 3 });
-  const LI = (text, mark) => { const b = P(text, { indent: 14, gap: 2 }); return { h: b.h, draw: y0 => { doc.text(L + 2, y0 - 10, pdfEnc(mark), 'F1', 10, INK); b.draw(y0); } }; };
+  const LI = (text, mark) => { const b = P(text, { indent: 20, gap: 2 }), m = pdfEnc(mark); return { h: b.h, draw: y0 => { doc.text(L + 16 - pdfWidth(m, 'F1', 10), y0 - 10, m, 'F1', 10, INK); b.draw(y0); } }; };
   const ROW = r => {   // class | status | credits
     const cw = [W - 170, 128, 42], s = 9.5, lh = s * 1.3, nf = r.plain ? 'F1' : 'F2', name = pdfWrap(r.name, nf, s, cw[0] - 8), sub = r.sub ? pdfWrap(r.sub, 'F1', 8.5, cw[0] - 8) : [], tag = r.tag ? pdfWrap(r.tag, 'F1', 8.5, cw[1] - 6) : [];
     const note = r.note ? NOTE('Note:', r.note, 8) : null, hText = Math.max(name.length * lh + sub.length * 8.5 * 1.3, tag.length * 8.5 * 1.3), h = 6 + hText + (note ? note.h + 2 : 0) + 4;
