@@ -653,6 +653,34 @@ console.log('Finding your way: Current term and Explore majors (sample DARS)');
   run('scrollTo = () => {}; X.on = false; Object.assign(M, M_BLANK())');
 }
 
+console.log('Settings and Advisor: design review fixes');
+{ const run = js => vm.runInContext(js, t.__ctx); run('Object.assign(M, M_BLANK())'); analyze(t, t.SAMPLE); run('buildMap()');
+  const rv = run('viewReview()');
+  const bar = ((rv.match(/<div class="cbar">([\s\S]*?)<\/div>/) || [])[1] || '').match(/background:var\(--[\w-]+\)/g) || [];
+  const dots = ((rv.match(/<div class="legend">([\s\S]*?)<\/div>/) || [])[1] || '').match(/background:var\(--[\w-]+\)/g) || [];
+  check('the credit legend’s dots are the same colors as the bar', bar.length === 3 && JSON.stringify(bar) === JSON.stringify(dots), JSON.stringify({ bar, dots }));
+  const cards = rv.match(/<div class="card pcard">[\s\S]*?<\/div><\/div>/g) || [];
+  check('a red stripe marks only a card whose value wasn’t found', cards.length >= 5 && cards.every(c => /var\(--red\)/.test(c) === /Not found/.test(c)), cards.filter(c => /var\(--red\)/.test(c) !== /Not found/.test(c)).map(c => c.match(/class="cap">([^<]*)/)[1]).join(', '));
+  check('unmet requirements say “Still needed”, not a red “Unfulfilled”', !/Unfulfilled/.test(rv) && /Still needed/.test(rv));
+  check('upper-division credits and credits to go aren’t shown as errors just for being unmet', !/<b style="color:var\(--danger\)">\d+ \/ \d+<\/b><span>Upper-division/.test(rv) && !/class="chip bad"[^>]*>\d+ credits to go/.test(rv));
+  check('Settings has one way to replace your DARS', (rv.match(/Replace your DARS|Import a new DARS/g) || []).length === 1);
+  check('optional second major and minor use soft buttons, not the primary style', !/btn primary/.test(run('major2ReviewCard()') + run('minorReviewCard()')));
+  const edits = rv.match(/<button[^>]*data-edit="[^"]*"[^>]*>/g) || [];
+  check('every card Edit is a link styled like the settings table’s Edit, and says what it edits', edits.length >= 4 && edits.every(b => /class="tlink"/.test(b) && /aria-label="Edit: [^"]+"/.test(b)), edits.join(' '));
+  check('the DARS cards sit in one grid, so no card is left alone in a row', (rv.match(/class="prow"/g) || []).length === 1);
+  check('degree and standing toggles tell a screen reader which one is on', /role="radio" aria-checked="true"[^>]*data-deg/.test(rv) && /role="radio" aria-checked="true"[^>]*data-year/.test(rv));
+  check('Settings shows class-time preferences only once there are some to change', (() => { const a = run('TQ.a'); run('TQ.a = null'); const h = run('tqSettingsCard()'); vm.runInContext('TQ.a = ' + JSON.stringify(a), t.__ctx); return !/<button/.test(h) && /href="#plan\/current-term"/.test(h); })());
+  const adv = run('viewAdvising()');
+  check('Advisor mentions the class schedule file only when its button is there', (() => { const noWk = (run('const __w = advWeek; advWeek = () => null; const __h = viewAdvising(); advWeek = __w; __h')); return /class schedule file/.test(adv) === /id="advIcs"/.test(adv) && !/id="advIcs"/.test(noWk) && !/class schedule file/.test(noWk); })());
+  const tags = (adv.match(/<span class="ptag">([^<]*)<\/span>/g) || []).map(x => x.replace(/<[^>]+>/g, ''));
+  check('status labels in the term tables are short enough for one line', tags.length > 0 && tags.every(x => x.length <= 16), [...new Set(tags)].join(' | '));
+  check('the Advisor page has one main heading', (adv.match(/<h1[\s>]/g) || []).length === 1);
+  check('the send buttons are at the end of the page too', adv.lastIndexOf('Download PDF') > adv.indexOf('Where the data comes from'));
+  check('the reload warning is a warning note above the send steps', (() => { const i = adv.indexOf(run('NOTE_HINT')); return i > -1 && i < adv.indexOf('class="advsteps"') && /<div class="note[^"]*" style="background:var\(--warning-bg\)"><span><svg[\s\S]{0,700}$/.test(adv.slice(0, i)); })());
+  const terms = adv.match(/<section class="pterm">[\s\S]*?<\/section>/g) || [];
+  check('a term table has a Status column only when a class in it has a status', terms.length > 3 && terms.every(x => /<th>Status<\/th>/.test(x) === /class="ptag"/.test(x)));
+  check('pop-up headings have valid style attributes (no double quotes inside style="…")', fs.readdirSync(ROOT).filter(n => n.endsWith('.js')).every(n => !/style="[^"]*"Open Sans/.test(fs.readFileSync(path.join(ROOT, n), 'utf8'))));
+}
 console.log('Design rules: one typeface, a type scale, three corner sizes, five breakpoints, line icons');
 { const run = js => vm.runInContext(js, t.__ctx);
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
