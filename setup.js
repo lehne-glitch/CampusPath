@@ -20,6 +20,7 @@ function langNeeded() { try { return !!languagePlan(); } catch (e) { return fals
 function creditsOf(a) {
   if (a.credits === 'part') return Math.max(1, Math.min(PSU_LIMITS.fullTime - 1, +a.partN || PSU_LIMITS.halfTimeMax));
   if (a.credits === 'heavy') return 18;
+  if (a.credits === 'max') return PSU_LIMITS.maxNoApproval;                     // 19–21: the most PSU allows without overload approval
   if (a.credits === 'over') return Math.max(PSU_LIMITS.maxNoApproval + 1, Math.min(PSU_LIMITS.overloadAdviser, +a.overN || PSU_LIMITS.maxNoApproval + 1));
   if (a.credits === 'other') return Math.max(1, Math.min(PSU_LIMITS.overloadAdviser, +a.creditsN || 15));
   return 15;                                                                    // 12–15: PSU's usual four-year pace (paths.js Standard)
@@ -53,7 +54,7 @@ function setupQuestions() {
       ['standard', 'On a standard 4-year pace', four ? `Finish by ${four}` : 'About 15 credits a term'],
       ['by', 'By a specific term'], ['norush', 'No rush', 'Lighter terms, harder classes spread out'], ['other', 'Other']] },
     { id: 'credits', q: 'How many credits a term?', help: 'Most students take 12–15.', opts: [
-      ['part', 'Part-time (under 12)'], ['std', '12–15'], ['heavy', '16–18'], ['over', `Overload (more than ${PSU_LIMITS.maxNoApproval})`], ['other', 'Other']] },
+      ['part', 'Part-time (under 12)'], ['std', '12–15'], ['heavy', '16–18'], ['max', `19–${PSU_LIMITS.maxNoApproval}`], ['over', `Overload (more than ${PSU_LIMITS.maxNoApproval})`], ['other', 'Other']] },
     { id: 'summer', q: 'Include summer terms?', help: 'Summer can shorten your path.', opts: [['all', 'Yes, every summer'], ['some', 'Some summers'], ['none', 'No summers']] },
     { id: 'lang', q: 'Your second-language classes', help: 'PSU runs most language sequences 101 in Fall, 102 in Winter, 103 in Spring.', show: langNeeded, opts: [
       ['std', 'Stick to the standard sequence'], ['offpath', 'OK taking them outside the normal path', 'Other terms, online sections'], ['done', 'Already satisfied, but not on my DARS yet'], ['other', 'Other']] },
@@ -344,7 +345,7 @@ function fixTimeline(a, tgt) {
   try {
     for (const summer of [a.summer, 'all']) for (let n = creditsOf(a); n <= max; n++) {
       const d = { ...saved, credits: 'other', creditsN: n, summer, summers: saved.summers };
-      if (ok(d)) return { label: `${n} credits a term${summer !== a.summer ? ' and summers' : ''}`, set: { credits: n === 15 ? 'std' : n === 18 ? 'heavy' : n > PSU_LIMITS.maxNoApproval ? 'over' : 'other', creditsN: n, overN: n, summer } };
+      if (ok(d)) return { label: `${n} credits a term${summer !== a.summer ? ' and summers' : ''}`, set: { credits: n === 15 ? 'std' : n === 18 ? 'heavy' : n === PSU_LIMITS.maxNoApproval ? 'max' : n > PSU_LIMITS.maxNoApproval ? 'over' : 'other', creditsN: n, overN: n, summer } };
     }
     return null;
   } finally { applySetup(saved); }
@@ -355,7 +356,7 @@ function answerText(q, a) {
   const o = q.opts.find(x => x[0] === a[q.id]); let t = o ? o[1] : '—';
   if (q.id === 'start' && a.start === 'other') t = a.startY ? `${a.startS} ${a.startY}` : 'Not sure';
   if (q.id === 'timing' && a.timing === 'by') t = `By ${a.byTerm}`;
-  if (q.id === 'credits') t = a.credits === 'std' ? '12–15 (plans 15)' : a.credits === 'heavy' ? '16–18 (plans 18)' : `${creditsOf(a)} a term${a.credits === 'over' ? ' (overload)' : a.credits === 'part' ? ' (part-time)' : ''}`;
+  if (q.id === 'credits') t = a.credits === 'std' ? '12–15 (plans 15)' : a.credits === 'heavy' ? '16–18 (plans 18)' : a.credits === 'max' ? `19–${PSU_LIMITS.maxNoApproval} (plans ${PSU_LIMITS.maxNoApproval})` : `${creditsOf(a)} a term${a.credits === 'over' ? ' (overload)' : a.credits === 'part' ? ' (part-time)' : ''}`;
   if (q.id === 'summer' && a.summer === 'some') t = a.summers.join(', ');
   if (q.id === 'lang' && a.lang === 'done') t = `Already satisfied: ${(LANG_HOW.find(x => x[0] === a.langHow) || ['', ''])[1]}`;
   if (q.id === 'plus' && (a.plus === 'minor' || a.plus === 'double')) t += a.plusText.trim() ? (a.plus === 'double' && (readMajor2Dars(a.plusText).major || {}).name ? ` · ${readMajor2Dars(a.plusText).major.name} DARS added` : ' · DARS added') : a.plus === 'minor' && a.plusMinor ? ` · ${(minorById(a.plusMinor) || {}).name}` : a.plus === 'double' && a.plusMajor && progById(a.plusMajor) ? ` · ${progById(a.plusMajor).name}` : ' · none picked yet';
@@ -408,7 +409,7 @@ function buildFromSetup() {
 function syncSetupFromMap() {
   const a = SETUP.a; if (!a || !S.profile) return;
   const n = M.perTerm || 15;
-  if (creditsOf(a) !== n) Object.assign(a, n === 15 ? { credits: 'std' } : n === 18 ? { credits: 'heavy' } : n < PSU_LIMITS.fullTime ? { credits: 'part', partN: n } : n > PSU_LIMITS.maxNoApproval ? { credits: 'over', overN: n } : { credits: 'other', creditsN: n });
+  if (creditsOf(a) !== n) Object.assign(a, n === 15 ? { credits: 'std' } : n === 18 ? { credits: 'heavy' } : n === PSU_LIMITS.maxNoApproval ? { credits: 'max' } : n < PSU_LIMITS.fullTime ? { credits: 'part', partN: n } : n > PSU_LIMITS.maxNoApproval ? { credits: 'over', overN: n } : { credits: 'other', creditsN: n });
   if (!M.summer) a.summer = 'none'; else if (a.summer === 'none') a.summer = 'all';
   const want = M.path === 'faster' ? 'fast' : M.path === 'relaxed' ? 'norush' : null;
   if (want) a.timing = want; else if (a.timing === 'fast' || a.timing === 'norush') a.timing = 'standard';
