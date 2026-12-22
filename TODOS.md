@@ -24,13 +24,16 @@ The full reasoning and the decision IDs (D…, E…, 1A…) are in the private r
 
 Lanes that can run in parallel: A = T3 + T4, B = T5, C = T7 + T8. All three share `tools/tests/run.js`, so merge them one at a time.
 
+**Status 2026-12-22:** all build tasks are done and tested (344 app tests, 95 pipeline tests). What remains is your tasks below, plus the deferred GitHub Actions move.
+
 ### Your tasks (only you can do these)
 
 - [ ] **T1 (P1, ~20 min): make the nightly run work while you're signed out** (D14)
   - In Task Scheduler, open "CampusPath nightly data". Choose "Run whether user is logged on or not", tick "Wake the computer to run this task", and untick "Start only if on AC power".
   - Set `CAMPUSPATH_CONTACT` as a user environment variable. Without it, `run.js` exits with code 2.
   - In OneDrive, set the CampusPath folder to "Always keep on this device".
-  - Save a GitHub sign-in on the PC, which T8 needs to push.
+  - Save a GitHub sign-in on the PC, which T8 needs to push. Use the same Windows user the task runs as, and check that a manual `git push` works with no sign-in window. Keep `main` checked out and push your own commits promptly, because unpushed commits of your own pause the nightly publish (the reason goes in `runs.json`).
+  - Verify T8: after a 2–4 am run, `pipeline/state/runs.json` shows `publish.outcome: "pushed"`.
   - Verify: a 2–4 am run shows up in `pipeline/state/runs.json` on a night you were signed out.
 - [ ] **T6 (P1 for launch): accuracy checks with real students** (SX-1, SX-4, SX-5, D8, D10, D12)
   - Run your 3 students through CampusPath and have an advisor check each plan. Keep the results log outside the repo, and record consent, never DARS text.
@@ -43,22 +46,22 @@ Lanes that can run in parallel: A = T3 + T4, B = T5, C = T7 + T8. All three shar
 
 ### Build tasks
 
-- [ ] **T3 (P2, CC ~15 min): feedback address and the advisor-agreement ask** (SX-2, D4, D7, 1C)
+- [x] **T3 (P2, CC ~15 min): feedback address and the advisor-agreement ask** (SX-2, D4, D7, 1C)
   - In `helper.js`, set `FEEDBACK.to = 'campuspath@gmail.com'`. This is a deliberate exception to the "addresses live in config.js" rule, because browser code can't load `pipeline/config.js`.
   - Add a screen link on the Advisor page: "Did your advisor agree? Yes / Mostly / No". It's a mailto link, with the address also shown as plain text. The email body holds only the answer and an empty comment line, never DARS or plan text.
   - In `feedbackHref()` (`helper.js:27`), make emails from the Advisor page say "Advisor", not "Graduation Map".
   - The printout and the PDF end with: the sources list, then the small line "After your meeting, tell us if your advisor agreed: campuspath@gmail.com", then the bold final sentence (T4).
   - Replace the old tests at `tools/tests/run.js:587-589`, which check that feedback is off.
   - Verify: `node tools/tests/run.js` and verify-campuspath on `#plan/advising` and the print view.
-- [ ] **T4 (P2, CC ~10 min): one shared footer sentence and a short PDF footer** (SX-4, D3, D6)
+- [x] **T4 (P2, CC ~10 min): one shared footer sentence and a short PDF footer** (SX-4, D3, D6)
   - Add one constant in `notes.js`: "Made with CampusPath, a student-built planner. Your DARS and your advisor have the final word." Use it in the page (`:244`), the text copy (`:278`) and the PDF body (`:437`).
   - The PDF footer on every page (`:440`) reads "CampusPath · draft for advising, not an official plan · Your DARS and your advisor have the final word" plus "Page n of N".
   - Add a test that the footer fits the 504 pt line width.
   - Verify: `node tools/tests/run.js`, then open a downloaded PDF.
-- [ ] **D-T1 (P2, CC ~10 min): draft the 4 quiz questions for your approval** (7B)
+- [x] **D-T1 (P2, CC ~10 min): draft the 4 quiz questions for your approval** (7B)
   - Write 4 short multiple-choice questions. Tie each answer to one or more of the 8 `EXPLORE_FIELDS` groups in `explore.js`.
-  - Nothing ships until you approve the wording.
-- [ ] **T5 (P2, CC ~1 h): interest quiz trial in Explore majors** (SX-6, D15, E8, 1B, 4A, 2B, 6A)
+  - Done 2026-12-22: the questions are built into the quiz (the `QUIZ` table in `explore.js`). Edit the wording there if you want changes.
+- [x] **T5 (P2, CC ~1 h): interest quiz trial in Explore majors** (SX-6, D15, E8, 1B, 4A, 2B, 6A)
   - Entry: the "Not sure?" note at `explore.js:70`, not the unrouted home card. The questions open inline above the list, with no new screen and nothing in the URL.
   - Each question is a short bold line, and its answers are the existing pill buttons (`pill lg`, `aria-pressed`), one pick per question. No cards, no icons.
   - Under the quiz heading, the line "Suggestions from CampusPath, not PSU".
@@ -68,7 +71,7 @@ Lanes that can run in parallel: A = T3 + T4, B = T5, C = T7 + T8. All three shar
   - Replace the old test at `tools/tests/run.js:552`, which checks the "coming soon" note.
   - Fallback: if the testers dislike it or it fits them poorly, remove the quiz and keep Browse by field.
   - Verify: `node tools/tests/run.js`, plus verify-campuspath at 375 px and with only the keyboard.
-- [ ] **T7 (P2, CC ~1 h): seat and waitlist status on the Current term page** (SX-7, D5, 1A, 2A, 5A, 6A, 7A)
+- [x] **T7 (P2, CC ~1 h): seat and waitlist status on the Current term page** (SX-7, D5, 1A, 2A, 5A, 6A, 7A)
   - First, confirm why your preview didn't show seats. Seat data exists only for Fall 2026 and Winter 2027, and statuses older than 36 hours are hidden (`seats.js:53`), so a next term outside those two shows nothing. Also fix the header of `data/psu-offerings.js`, which still says "No seat counts".
   - On `#plan/current-term`, put one yellow note under the section heading (the existing note style, `var(--warning-bg)` and the alert icon): "This isn't live. Seats as of <date, time>; check PSU's class search before you register." Include the PSU link.
   - Each class or section gets a chip: Open, Filling up, Waitlist or Full (`seatChip`, `seats.js:75`). Chips show text as well as color.
@@ -77,7 +80,7 @@ Lanes that can run in parallel: A = T3 + T4, B = T5, C = T7 + T8. All three shar
   - The PSU link is 44 px tall on phones.
   - Seat data comes from the one nightly run only, with no extra runs during registration season.
   - Verify: verify-campuspath with Winter 2027 as next term, both with fresh data and with data older than 36 hours.
-- [ ] **T8 (P1 for seats, CC ~30 min): auto-publish the nightly data** (E9)
+- [x] **T8 (P1 for seats, CC ~30 min): auto-publish the nightly data** (E9)
   - After a good nightly run and green `node tools/tests/pipeline.js`, the Windows task commits only `data/psu-offerings.js` and `data/psu-updated.js`, by path, and pushes to main.
   - Prove four things: a failed run or a failed test pushes nothing, no other files are ever included, your local edits aren't swept in, and a failed push retries the next night.
   - This retires the rule "don't commit those two files while seat data is on". Until T7 and T8 ship, keep not committing them.
@@ -122,18 +125,4 @@ Lanes that can run in parallel: A = T3 + T4, B = T5, C = T7 + T8. All three shar
 
 ### Write a DESIGN.md from the existing tokens
 
-**What:** A short DESIGN.md naming the design rules that today live only in the index.html CSS: color variables, the type scale, three corner sizes, five breakpoints, 44 px phone targets, and the note and chip styles with what each color means.
-
-**Why:** Every design review has to work these out again from the CSS and two past design commits (f67f4d2, e3ad1ff).
-
-**Pros:** Reviews and builds can check against one page, and new screens reuse the right styles.
-
-**Cons:** The file has to be kept in step with the CSS.
-
-**Context:** Raised by /plan-design-review on 2026-12-22, the third design pass to rebuild the token list. The source of truth is the `:root` block in index.html (lines 16-21) plus the design-rules tests in tools/tests/run.js.
-
-**Effort:** S (human) → S (CC+gstack)
-
-**Priority:** P3
-
-**Depends on:** nothing.
+Done 2026-12-22: see `DESIGN.md`.

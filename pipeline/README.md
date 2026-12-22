@@ -62,8 +62,8 @@ After a run where every job succeeded, `run.js` publishes the nightly data so th
 ## Swapping the data source
 Write `adapters/<name>.js` with the methods in `adapters/interface.js` and set `config.adapter`. Jobs, the store and the app stay as they are.
 
-## Seat data (off)
-`config.seats.SEAT_DATA_ENABLED` is `false`. When it's on, the sections job takes the seat fields that come in the **same** class-search rows, with no extra requests:
+## Seat data (on)
+`config.seats.SEAT_DATA_ENABLED` is `true`, so the nightly sections job takes the seat fields that come in the **same** class-search rows, with no extra requests:
 - Raw counts go only to `state/seat-snapshots/<term>.jsonl`, written only when a row changed, keeping `retainTerms` terms.
 - The app gets one coarse status per section (`open`, `filling`, `full` or `wait`), the capture time, and fill-speed labels.
 - Fill-speed labels need `seats.registrationOpens` dates and at least 2 past terms of history.
