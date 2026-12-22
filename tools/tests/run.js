@@ -582,11 +582,35 @@ console.log('A registered class PSU processed as another course (fictional audit
   analyze(t, t.SAMPLE);
 }
 
-console.log('Feedback by email (helper)');
+console.log('Feedback by email (helper) and the advisor-agreement ask');
 { const run = js => vm.runInContext(js, t.__ctx);
-  check('feedback is off until an address is set (no link, no address in the app)', run('FEEDBACK.to') === '' && run('feedbackHref()') === '');
-  const href = run('(() => { FEEDBACK.to = "feedback@example.edu"; const h = feedbackHref(); FEEDBACK.to = ""; return h; })()');
-  check('with an address, it opens the student’s email app with a subject and no DARS in it', /^mailto:feedback@example\.edu\?subject=CampusPath%20feedback&body=/.test(href) && !/Prepared|Student%20ID%3A/.test(href) && decodeURIComponent(href).includes('Please don’t paste your DARS'), href);
+  const mail = href => { const [to, q] = href.replace(/^mailto:/, '').split('?'), p = Object.fromEntries(q.split('&').map(kv => kv.split('=')).map(([k, v]) => [k, decodeURIComponent(v)])); return { to, ...p }; };
+  run('Object.assign(M, M_BLANK())'); analyze(t, t.SAMPLE); run('buildMap()');
+  const where = (step, adv) => mail(run(`(() => { const k = [S.step, S.advising, S.week]; S.step = ${step}; S.advising = ${adv}; S.week = false; const h = feedbackHref(); [S.step, S.advising, S.week] = k; return h; })()`));
+  const fb = where(4, false), fbAdv = where(4, true);
+  check('“Email feedback” opens the student’s email app addressed to campuspath@gmail.com, with a subject and no DARS', fb.to === 'campuspath@gmail.com' && fb.subject === 'CampusPath feedback' && fb.body.includes('Please don’t paste your DARS') && !/Prepared|Student ID:/.test(fb.body), JSON.stringify(fb));
+  check('feedback from the Advisor page says “Advisor”; from the map it says “Graduation Map”', /Page: Advisor\./.test(fbAdv.body) && /Page: Graduation Map\./.test(fb.body), fbAdv.body);
+  const adv = run('viewAdvising()'), card = (adv.match(/<div class="card[^"]*noprint" id="advAgree">([\s\S]*?)<\/div>/) || [, ''])[1];
+  const links = [...card.matchAll(/<a class="tlink" href="([^"]+)">([^<]+)<\/a>/g)].map(m => ({ label: m[2], ...mail(m[1].replace(/&amp;/g, '&')) }));
+  check('the Advisor page asks “Did your advisor agree?” with Yes / Mostly / No email links and the address as plain text (screen only)', /Did your advisor agree\?/.test(card) && links.map(l => l.label).join('/') === 'Yes/Mostly/No' && links.every(l => l.to === 'campuspath@gmail.com') && card.replace(/<[^>]*>/g, '').includes('campuspath@gmail.com'), card);
+  check('each answer email holds only the answer and an empty comment line (no DARS, no plan)', links.length === 3 && links.every(l => l.body === `Answer: ${l.label}\nComment: `), JSON.stringify(links.map(l => l.body)));
+  const FINAL = 'Made with CampusPath, a student-built planner. Your DARS and your advisor have the final word.', ASK = 'After your meeting, tell us if your advisor agreed: campuspath@gmail.com';
+  const foot = (adv.match(/<footer class="pfoot">([\s\S]*?)<\/footer>/) || [, ''])[1], lastSrc = foot.lastIndexOf('</li>');
+  check('the printout ends with the sources, then the small ask line, then the bold final sentence', lastSrc > 0 && foot.indexOf(`<p class="psmall">${ASK}</p>`) > lastSrc && foot.endsWith(`<p class="psmall">${ASK}</p><p><b>${FINAL}</b></p>`), foot.slice(lastSrc));
+  check('“Copy as text” ends with the same final sentence', run('advisingText()').endsWith('\n\n' + FINAL));
+  // the PDF as a reader shows it: each page's text runs, in drawing order
+  const pdf = run('(() => { let s = ""; for (const c of advPdf()) s += String.fromCharCode(c); return s; })()');
+  const pages = [...pdf.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map(m => [...m[1].matchAll(/BT \/(F\d) ([\d.]+) Tf [\d. ]+ rg ([\d.]+) ([\d.]+) Td \(((?:\\.|[^\\)])*)\) Tj ET/g)]
+    .map(r => ({ font: r[1], size: +r[2], x: +r[3], y: +r[4], text: r[5].replace(/\\([0-7]{3}|.)/g, (_, e) => e.length === 3 ? String.fromCharCode(parseInt(e, 8)) : e) })));
+  const enc = s => run(`pdfEnc(${JSON.stringify(s)})`), last = pages[pages.length - 1] || [], body = last.filter(r => r.y > 44), bodyText = body.map(r => r.text).join(' ');
+  const finalRuns = body.slice(-2).filter(r => enc(FINAL).includes(r.text));
+  check('the PDF ends with the sources, the small ask line and the bold final sentence', bodyText.endsWith(enc(ASK) + ' ' + enc(FINAL)) && bodyText.lastIndexOf('retrieved') < bodyText.lastIndexOf(enc(ASK)) && finalRuns.length && finalRuns.every(r => r.font === 'F2'), bodyText.slice(-260));
+  const FOOT = 'CampusPath · draft for advising, not an official plan · Your DARS and your advisor have the final word';
+  const footOk = pages.length > 0 && pages.every((pg, i) => { const f = pg.find(r => r.y === 32 && r.text === enc(FOOT)), n = pg.find(r => r.y === 32 && r.text === `Page ${i + 1} of ${pages.length}`); return f && n; });
+  check('every PDF page’s footer reads the short line plus “Page n of N”', footOk, JSON.stringify(pages.map(pg => pg.filter(r => r.y === 32).map(r => r.text))));
+  const L = 54, W = run('PDF_LETTER.w') - 2 * L, f = (pages[0] || []).find(r => r.y === 32 && r.text === enc(FOOT)) || { x: 0, size: 0, font: 'F1', text: '' };
+  const fw = run(`pdfWidth(${JSON.stringify(f.text)}, ${JSON.stringify(f.font)}, ${f.size})`), pw = run(`pdfWidth("Page 99 of 99", ${JSON.stringify(f.font)}, ${f.size})`);
+  check('the PDF footer fits the 504 pt line at its font size, with room for “Page 99 of 99”', W === 504 && f.x === L && fw > 0 && L + fw + 12 + pw <= L + W, `footer ${fw.toFixed(1)} pt + page ${pw.toFixed(1)} pt of ${W}`);
 }
 
 console.log('Current term: map colors and placeholders');

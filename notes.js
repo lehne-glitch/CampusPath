@@ -127,6 +127,9 @@ function advRow(i, tagged = true) {
    printout keeps every difference (no color carries meaning). The same order is used by the PDF and "Copy as text". */
 const TSHORT = { Fall: 'Fa', Winter: 'Wi', Spring: 'Sp', Summer: 'Su' };
 const termShort = t => `${TSHORT[t.season] || t.season} ${String(t.year).slice(2)}`;
+// the last words of the page, the text copy and the PDF
+const ADV_FINAL = 'Made with CampusPath, a student-built planner. Your DARS and your advisor have the final word.';
+const ADV_ASK = () => `After your meeting, tell us if your advisor agreed: ${FEEDBACK.to}`;
 // the credit picture: earned, in progress or registered (both counted on the DARS), planned on this map, not planned yet
 function advGlance(m) {
   const P = S.profile, total = P.total || (campus().defaults || {}).total || 180, earned = Math.max(0, P.earned || 0), ip = Math.max(0, P.ip || 0), g = Math.max(0, m.gradIdx);
@@ -241,9 +244,10 @@ function viewAdvising() {
 
     <section class="pblock padv"><h2><span class="pnum">5</span> Advisor’s notes</h2><p class="psmall">For the advisor to write on during the appointment.</p><div class="plines" aria-hidden="true">${'<i></i>'.repeat(7)}</div></section>
 
-    <footer class="pfoot"><h2>Where the data comes from</h2><ul>${advSources().map(s => `<li>${esc(s)}</li>`).join('')}</ul><p><b>Your DARS and advisor have the final word.</b></p></footer>
+    <footer class="pfoot"><h2>Where the data comes from</h2><ul>${advSources().map(s => `<li>${esc(s)}</li>`).join('')}</ul><p class="psmall">${esc(ADV_ASK())}</p><p><b>${ADV_FINAL}</b></p></footer>
    </article>
-   <div class="card advsend advend noprint"><p class="small" style="margin:0"><b>Checked it over?</b> Save or copy it, then send it to your advisor.</p><span class="acts"><button class="btn primary" id="advPdf2">Download PDF (letter size)</button><button class="btn soft" id="advCopy2">Copy as text</button><button class="tlink" id="advToTop">Email it ↑</button></span></div></section>`;
+   <div class="card advsend advend noprint"><p class="small" style="margin:0"><b>Checked it over?</b> Save or copy it, then send it to your advisor.</p><span class="acts"><button class="btn primary" id="advPdf2">Download PDF (letter size)</button><button class="btn soft" id="advCopy2">Copy as text</button><button class="tlink" id="advToTop">Email it ↑</button></span></div>
+   <div class="card advsend advend noprint" id="advAgree"><p class="small" style="margin:0"><b>Did your advisor agree?</b> After your meeting, tell us at ${esc(FEEDBACK.to)}. Each answer opens your own email app with just that answer.</p><span class="acts">${['Yes', 'Mostly', 'No'].map(a => `<a class="tlink" href="${esc(agreeHref(a))}">${a}</a>`).join('')}</span></div></section>`;
 }
 function advisingText() {
   const P = S.profile, m = MAP || buildMap(), gl = advGlance(m), pl = advPaths(), notes = allNotes(m), qs = noteQuestions(notes), wk = advWeek(), L = [];
@@ -275,7 +279,7 @@ function advisingText() {
     `Placeholders: ${holders.length ? holders.map(i => `${i.holder.name} (${tKey(m.terms[m.placed.get(i.id)])})${i.reqName ? ` [Pending: confirm it counts toward ${i.reqName}]` : ''}`).join('; ') : 'none'}`,
     `Pending claims (I said done; not on my DARS yet): ${claims.length ? claims.map(c => c.label).join('; ') : 'none'}`);
   if (notes.some(n => n.gone)) { L.push('Other notes:'); notes.filter(n => n.gone).forEach(n => L.push(`  - ${n.about}: ${n.text}`)); }
-  L.push('', 'WHERE THE DATA COMES FROM', ...advSources().map(s => '- ' + s), '', 'Your DARS and advisor have the final word.');
+  L.push('', 'WHERE THE DATA COMES FROM', ...advSources().map(s => '- ' + s), '', ADV_FINAL);
   return L.join('\n');
 }
 // a short email in the student's own email app; the PDF is attached by the student. Nothing is sent by CampusPath.
@@ -285,7 +289,7 @@ function advMailHref(to) {
     `Program: ${advFacts()[0][1]}`, `Projected graduation: ${gl.grad}`, ...(wk ? [`${wk.term} CRNs I plan to register for: ${wk.crns.join(', ')}`] : []),
     ...(qs.length ? [`I listed ${qs.length} question${qs.length > 1 ? 's' : ''} in the plan.`] : []), '', 'Thank you!'].join('\n');
   const addr = String(to || '').trim();
-  return `mailto:${encodeURIComponent(addr).replace(/%40/g, '@')}?subject=${encodeURIComponent('My graduation plan (draft for advising)')}&body=${encodeURIComponent(body)}`;
+  return mailHref(addr, 'My graduation plan (draft for advising)', body);
 }
 async function copyAdvising() {
   const text = advisingText();
@@ -434,10 +438,10 @@ function advPdf() {
   place(GAP(8));
   group([H2('Advisor’s notes', 5), P('For the advisor to write on during the appointment.', { size: 9, color: MUTED, gap: 2 }), LINES(7)]);
   place(GAP(6));
-  section('Where the data comes from', [...D.sources.map(s => LI(s, '•')), P('Your DARS and advisor have the final word.', { bold: true, gap: 0 })]);
+  section('Where the data comes from', [...D.sources.map(s => LI(s, '•')), P(ADV_ASK(), { size: 8.5, color: MUTED, gap: 4 }), P(ADV_FINAL, { bold: true, gap: 0 })]);
   // footer on every page
   const n = doc.pages.length;
-  doc.pages.forEach((ops, i) => { doc.cur = ops; doc.line(L, 44, L + W, 44, RULE); doc.text(L, 32, pdfEnc('CampusPath · draft for advising, not an official plan · Your DARS and advisor have the final word'), 'F1', 7.5, MUTED); const pg = pdfEnc(`Page ${i + 1} of ${n}`); doc.text(L + W - pdfWidth(pg, 'F1', 7.5), 32, pg, 'F1', 7.5, MUTED); });
+  doc.pages.forEach((ops, i) => { doc.cur = ops; doc.line(L, 44, L + W, 44, RULE); doc.text(L, 32, pdfEnc('CampusPath · draft for advising, not an official plan · Your DARS and your advisor have the final word'), 'F1', 7.5, MUTED); const pg = pdfEnc(`Page ${i + 1} of ${n}`); doc.text(L + W - pdfWidth(pg, 'F1', 7.5), 32, pg, 'F1', 7.5, MUTED); });
   return doc.bytes();
 }
 // Saves a file the page made (the advising PDF, the class-schedule calendar). Nothing is uploaded anywhere.

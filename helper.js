@@ -18,16 +18,19 @@ const HL = {
 };
 const hl = k => `<a href="${HL[k][1]}" target="_blank" rel="noopener">${HL[k][0]} ↗</a>`;
 const H = { open: false, log: [], ask: null };
-/* Feedback by email, for when CampusPath goes public. Off until an address is set here: put the team’s feedback
-   address in FEEDBACK.to and the helper shows “Email feedback”. It opens the student’s own email app with a subject
-   and a short starter; nothing is sent or stored by CampusPath, and the DARS is never put in the email. */
-const FEEDBACK = { to: '', subject: 'CampusPath feedback' };
+/* Feedback by email: the helper's “Email feedback” and the Advisor page's “Did your advisor agree?” open the
+   student's own email app with a subject and a short starter; nothing is sent or stored by CampusPath, and the
+   DARS is never put in the email. */
+// The address lives here, not in pipeline/config.js: a deliberate exception, because browser code can't load config.js.
+const FEEDBACK = { to: 'campuspath@gmail.com', subject: 'CampusPath feedback' };
+const mailHref = (to, subject, body) => `mailto:${encodeURIComponent(to).replace(/%40/g, '@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 function feedbackHref() {
-  if (!FEEDBACK.to) return '';
-  const where = S.week ? 'Current term' : ({ 1: 'Import DARS', 2: 'Settings', 3: 'Current term', 4: 'Graduation Map' })[S.step] || 'Home';
+  const where = S.week ? 'Current term' : S.step === 4 && S.advising ? 'Advisor' : ({ 1: 'Import DARS', 2: 'Settings', 3: 'Current term', 4: 'Graduation Map' })[S.step] || 'Home';
   const body = `What happened, or what would help?\n\n\n(Page: ${where}. Please don’t paste your DARS or student ID.)`;
-  return `mailto:${encodeURIComponent(FEEDBACK.to).replace(/%40/g, '@')}?subject=${encodeURIComponent(FEEDBACK.subject)}&body=${encodeURIComponent(body)}`;
+  return mailHref(FEEDBACK.to, FEEDBACK.subject, body);
 }
+// the answer and an empty comment line, nothing else: no DARS, no plan
+const agreeHref = answer => mailHref(FEEDBACK.to, `Did my advisor agree? ${answer}`, `Answer: ${answer}\nComment: `);
 const helperReset = () => { H.log = []; H.ask = null; };
 
 /* ---------- what's left that a student could say they've met ---------- */
@@ -227,7 +230,7 @@ function drawHelper() {
   if (!S.profile || S.step < 2 || S.hub || X.on) { H.open = false; root.innerHTML = ''; return; }
   if (!H.open) { root.innerHTML = `<button class="hbtn${H.compact ? ' compact' : ''}" id="hOpen" aria-label="Something to add?">${ic('chat')}<span class="hbtxt" aria-hidden="true">Something to add?</span></button>`; const b = $('#hOpen'); if (b) b.onclick = () => { H.open = true; if (!H.log.length) H.log.push({ html: '<p>Tell me something your DARS doesn’t know, like “I already finished my language requirement” or “I’m taking Fall 2028 off.”</p><p>I’m a set list of rules, not an AI. What you type stays on this page and isn’t saved.</p>', opts: helperStarts() }); drawHelper(); const i = $('#hText'); if (i) i.focus(); }; return; }
   const last = H.log.length - 1;
-  root.innerHTML = `<section class="hpanel" role="dialog" aria-label="CampusPath helper"><div class="hhead"><b class="h3">Tell CampusPath something</b><span class="hfb">${feedbackHref() ? `<a class="tlink" href="${esc(feedbackHref())}" id="hFeedback">Email feedback</a>` : ''}<button class="x" id="hClose" aria-label="Close helper">✕</button></span></div>
+  root.innerHTML = `<section class="hpanel" role="dialog" aria-label="CampusPath helper"><div class="hhead"><b class="h3">Tell CampusPath something</b><span class="hfb"><a class="tlink" href="${esc(feedbackHref())}" id="hFeedback">Email feedback</a><button class="x" id="hClose" aria-label="Close helper">✕</button></span></div>
    <div class="hlog" id="hLog" aria-live="polite">${H.log.map((m, i) => `<div class="hm ${m.me ? 'me' : ''}">${m.me ? esc(m.html) : m.html}</div>${i === last && m.opts && m.opts.length ? `<div class="hopts">${m.opts.map(([l], j) => `<button data-hopt="${j}">${esc(l)}</button>`).join('')}</div>` : ''}`).join('')}</div>
    <form class="hform" id="hForm"><input class="sinput" id="hText" autocomplete="off" maxlength="300" placeholder="Type here" aria-label="Message"><button class="btn primary" type="submit">Send</button></form></section>`;
   const log = $('#hLog'); if (log) log.scrollTop = log.scrollHeight;
