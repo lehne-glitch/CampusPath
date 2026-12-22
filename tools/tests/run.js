@@ -321,6 +321,34 @@ console.log('Choosing class times (fictional sections)');
   check('the screen shows no buildings or rooms', !/\b(Room|Bldg|Building)\b|\bNA\b/.test(run('viewWeek()')));
   run('W.lock["CH 227Z"] = "21001"; W.memo = null'); r = run('wkBuild()');
   check('a locked section stays, and the rest rebuilds around it (it’s labeled as in a can’t-do time)', r.sols[0].opts.some(o => o.code === 'CH 227Z' && o.key === '21001') && /you picked it/.test(run('viewWeek()')));
+  // seat status on Current term: made-up statuses on the made-up sections, which also carry raw counts that must never show
+  {
+    const all = () => Object.values(sch.courses).flatMap(c => c.x || []);
+    all().forEach(x => { x.ss = String(x.crn).startsWith('21') ? 'full' : String(x.crn).startsWith('20') ? 'wait' : 'filling'; });
+    const week = at => { if (at === null) delete sch.seatsAt; else sch.seatsAt = new Date(Date.now() - at * 36e5).toISOString(); run('W.memo = null'); return run('viewWeek()'); };
+    const rows = h => h.split('<div class="wkrow"').slice(1), seen = h => h.replace(/<[^>]+>/g, ' ');
+    const noNumbers = h => !/\b(seats?|open|waitlist(ed)?|full|filling up)\W{0,3}\d/i.test(seen(h)) && !/\d\W{0,3}(seats?|open|left|waiting|enrolled|on the waitlist)\b/i.test(seen(h));
+    const fresh = week(3), asOf = run(`fmtAsOf(${JSON.stringify(sch.seatsAt)})`), noteAt = fresh.indexOf('This isn’t live.');
+    check('fresh seat data: one yellow note under the heading, “This isn’t live. Seats as of <date, time>; check PSU’s class search before you register.”',
+      fresh.split('This isn’t live.').length === 2 && noteAt > fresh.indexOf('<h1>Current term · Winter 2027') && noteAt < fresh.indexOf('class="card') &&
+      new RegExp(`<div class="note" style="background:var\\(--warning-bg\\)"><span><svg class="ic"[^]*?</span><span><b>This isn’t live\\.</b> Seats as of ${asOf}; check <a class="seatlive" href="[^"]*StudentRegistrationSsb[^"]*" target="_blank" rel="noopener">PSU’s class search ↗</a> before you register\\.</span></div>`).test(fresh),
+      (fresh.match(/<div class="note"[^]{0,600}This isn’t live[^]{0,300}/) || [''])[0]);
+    check('fresh seat data: every class has one status chip, in words and color (Full, Waitlist, Filling up)',
+      rows(fresh).length > 0 && rows(fresh).every(h => (h.split('<div class="wkctl"')[0].match(/seatchip/g) || []).length === 1) &&
+      /class="chip bad seatchip">Full</.test(fresh) && /class="chip warn seatchip">Waitlist</.test(fresh) && /class="chip warn seatchip">Filling up</.test(fresh) && !/Check live seats/.test(fresh));
+    check('fresh seat data: no seat or waitlist numbers anywhere on the page', noNumbers(fresh) && !/"(cap|enr|wl|wcap)"/.test(fresh), seen(fresh).match(/.{0,40}\b(seats?|open|waitlist|full)\W{0,3}\d.{0,20}/i));
+    for (const [label, at] of [['older than 36 hours', 40], ['missing', null]]) {
+      const h = week(at);
+      check(`seat data ${label}: the note becomes “No recent seat data for Winter 2027. Check PSU’s class search for seats.”`,
+        !/This isn’t live/.test(h) && /<div class="note" style="background:var\(--warning-bg\)"><span><svg class="ic"[^]*?<\/span><span>No recent seat data for Winter 2027\. Check <a class="seatlive" href="[^"]*StudentRegistrationSsb[^"]*" target="_blank" rel="noopener">PSU’s class search ↗<\/a> for seats\.<\/span><\/div>/.test(h));
+      check(`seat data ${label}: no chips; each class has a “Check live seats” link instead`, !/seatchip/.test(h) && rows(h).length > 0 && rows(h).every(r => /Check live seats →/.test(r.split('<div class="wkctl"')[0])) && noNumbers(h));
+    }
+    all().forEach(x => { delete x.ss; }); delete sch.seatsAt; run('W.memo = null');
+  }
+  { const css = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    check('the PSU class search link in the seat note is a 44 px target on phones', /@media \(max-width:600px\)\{[^@]*?[,\s{]\.seatlive[,{][^}]*min-height:44px/.test(css) && /@media \(max-width:600px\)\{[^@]*?[,\s{]\.seatlive[,{][^}]*display:inline-flex/.test(css)); }
+  check('the next-term plan no longer says CampusPath doesn’t show seats, and keeps where offerings come from and when',
+    (() => { const h = run('viewPlan()'); return !/doesn’t show seat/.test(h) && /Offerings from PSU’s Class Schedule and Course Projections Guide, updated /.test(h) && /from last night’s copy, not live: check seats in the <a href="[^"]*StudentRegistrationSsb/.test(h); })());
   // a course whose only section is in a can't-do time
   const blockOnly = code => { give(code, [sec(30000, 'Lecture', 'F', '0900', '1050', null)]); run('for (let k = 4; k < 8; k++) W.grid["F:" + k] = "h"'); };
   const loose = codes.map(c => ({ c, s: run(`wkSlack(${JSON.stringify(c)})`) })).find(x => x.s.slack && !x.s.already);

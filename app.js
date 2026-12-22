@@ -1389,7 +1389,7 @@ function viewPlan() {
     <div class="sbar">${segs}</div>
     ${list.map(row).join('')}
     ${noSeatsNote(list)}${typeof weekChangesNote === 'function' ? weekChangesNote() : ''}${regNote}${S.fyiNote ? `<div class="note" style="background:var(--danger-bg)"><span>${ic('alert')}</span><span>${esc(S.fyiNote)}</span></div>` : ''}${laterNote}${langNote}${nxtNote}${earlyNote}${notNote}${fmtNote}
-    <p class="small" style="margin:0">${O ? `Offerings from PSU’s Class Schedule and Course Projections Guide, updated ${esc(fmtAsOf(seatsAsOf()))}. ` : ''}CampusPath doesn’t show seat counts — check live seats in the <a href="${C.scheduleUrl}" target="_blank" rel="noopener">Class Schedule ↗</a> or <a href="${C.cpgUrl}" target="_blank" rel="noopener">Course Projections Guide ↗</a>.</p>
+    <p class="small" style="margin:0">${O ? `Offerings from PSU’s Class Schedule and Course Projections Guide, updated ${esc(fmtAsOf(seatsAsOf()))}. ` : ''}Seat status in CampusPath comes from last night’s copy, not live: check seats in the <a href="${C.scheduleUrl}" target="_blank" rel="noopener">Class Schedule ↗</a> before you register, and later terms in the <a href="${C.cpgUrl}" target="_blank" rel="noopener">Course Projections Guide ↗</a>.</p>
    </div>
    ${searchCard()}
   </div>

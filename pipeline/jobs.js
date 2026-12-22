@@ -7,7 +7,7 @@ const { diffCourses, diffMap, short } = require('./lib/diff');
 const seats = require('./lib/seats');
 
 const OFFERINGS = ['psu-offerings.js', 'CAMPUSPATH_OFFERINGS'];
-const offeringsNote = now => `PSU class sections, meeting times and course projections for CampusPath. Written by pipeline/run.js on ${now.slice(0, 10)}. No seat counts: students check live seats in PSU's class search.`;
+const offeringsNote = (now, data) => `PSU class sections, meeting times and course projections for CampusPath. Written by pipeline/run.js on ${now.slice(0, 10)}. ${Object.values(data.schedule || {}).some(s => s.seatsAt) ? 'Seat status only (open, filling up, waitlist, full), never seat counts' : 'No seat counts'}: students check live seats in PSU's class search.`;
 const readOfferings = store => store.readData(...OFFERINGS) || { schedule: {}, projections: {} };
 // which catalog years exist and which have been pulled: pipeline/state/catalog-years.json
 const catalogYears = (store, cfg) => ({ latest: cfg.catalog.year, built: {}, ...store.state('catalog-years', {}) });
@@ -43,7 +43,7 @@ const jobs = {
       data.fill = fs2.fill; data.seatStaleHours = S.staleHours;
       fillNote = { snapshotRowsAdded: snaps, pruned, fillTerms: fs2.termsUsed, labeledCourses: Object.keys(fs2.fill).length };
     } else { delete data.fill; delete data.seatStaleHours; }
-    store.writeData(...OFFERINGS, data, offeringsNote(now));
+    store.writeData(...OFFERINGS, data, offeringsNote(now, data));
     store.markUpdated('sections', now);
     return { seatData: withSeats ? fillNote : 'off', terms: terms.map(t => t.label), courses: Object.fromEntries(terms.map(t => [t.label, Object.keys(schedule[t.code].courses).length])), changes };
   },
@@ -65,7 +65,7 @@ const jobs = {
       }
     } finally {
       store.saveState('restrictions', rs);                                       // keep what was checked even if the run stops
-      if (todo.length) { data.updated = { ...(data.updated || {}), restrictions: now }; store.writeData(...OFFERINGS, data, offeringsNote(now)); }
+      if (todo.length) { data.updated = { ...(data.updated || {}), restrictions: now }; store.writeData(...OFFERINGS, data, offeringsNote(now, data)); }
     }
     const left = Object.keys(term.courses).filter(c => !(c in done)).length;
     log(`Restrictions: checked ${todo.length}, ${found} have one, ${left} left for later nights`);
@@ -80,7 +80,7 @@ const jobs = {
     const proj = await adapter.getProjections(subjects), data = readOfferings(store);
     const changes = short(diffMap(data.projections || {}, proj));
     data.projections = proj; data.updated = { ...(data.updated || {}), projections: now };
-    store.writeData(...OFFERINGS, data, offeringsNote(now));
+    store.writeData(...OFFERINGS, data, offeringsNote(now, data));
     store.markUpdated('projections', now);
     return { courses: Object.keys(proj).length, changes };
   },
