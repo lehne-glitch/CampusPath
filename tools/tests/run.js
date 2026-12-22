@@ -158,6 +158,17 @@ const regText = split.replace('Fa26 BA 101Z 001 4.00 RE\nINTRODUCTION TO BUSINES
   check('asks which term to plan, and nothing else', ids.join() === 'plan', ids.join());
   check('offers the registered term and the one after', P.planChoices.map(t.tKey).join() === 'Winter 2027,Spring 2027', P.planChoices.map(t.tKey).join());
   check('registered credits aren’t counted as in progress', P.ip === 13, P.ip);
+  { // a registered class taken off the map comes back with one click, right on the map
+    run('Object.assign(M, M_BLANK()); setPlanTerm(S.profile, S.profile.planChoices[0])');
+    const before = run('viewMap()');
+    check('with nothing taken off, the map shows no “Off your map” note', !/Off your map/.test(before));
+    run('setOut("BA 211Z", true)');
+    const off = run('viewMap()');
+    check('a registered class taken off the map is listed above it with a Put it back button', /class="note offmap"[\s\S]*Off your map:<\/b> BA 211Z <button class="tlink" data-putback="BA 211Z"/.test(off) && off.indexOf('offmap') < off.indexOf('class="myear"'));
+    run('setOut("BA 211Z", false)');
+    check('putting it back restores the registration and the note goes away', !run('S.profile.out.has("BA 211Z")') && !/Off your map/.test(run('viewMap()')));
+    run('Object.assign(M, M_BLANK())');
+  }
   t.buildPlans();
   check('planning Winter keeps the registered class in every option', t.S.plans.length && codes().every(c => c.includes('BA 211Z')), JSON.stringify(codes()));
   check('a registered class doesn’t meet a prerequisite in its own term (no BA 213Z yet)', codes().every(c => !c.includes('BA 213Z')));
