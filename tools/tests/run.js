@@ -615,6 +615,8 @@ console.log('Start term and the “Choose a class” picker (sample DARS)');
   check('a class listed as fitting a term stays in that term when chosen', moved.length === 0, moved.join(', '));
   const html = run(`(() => { const m = buildMap(), it = m.items.find(i => m.placed.has(i.id) && slotState(i) === 'open' && slotBlock(i, m.placed.get(i.id)).rows.some(r => r.why.length && !r.block)), k = m.placed.get(it.id), sb = slotBlock(it, k);
     return optionGroups(sb.rows, '', it.code, sb.where, sb.allowAnyway !== false); })()`);
+  check('setup’s credit choices have no gap: 19–21 (no approval needed at PSU) is its own choice, planning 21', run('setupQuestions().find(q => q.id === "credits").opts.map(o => o[1]).join("|")') === 'Part-time (under 12)|12–15|16–18|19–21|Overload (more than 21)|Other' && run('creditsOf({ credits: "max" })') === 21, run('setupQuestions().find(q => q.id === "credits").opts.map(o => o[1]).join("|")'));
+  check('21 credits set on the map shows as 19–21 in setup', run('(() => { const a = { ...setupDefaults() }; SETUP.a = a; M.perTerm = 21; syncSetupFromMap(); const v = SETUP.a.credits; M.perTerm = null; return v; })()') === 'max', run('(() => { SETUP.a = { ...setupDefaults() }; M.perTerm = 21; syncSetupFromMap(); const v = SETUP.a.credits; M.perTerm = null; return v; })()'));
   check('the map’s picker offers no “Choose anyway” for classes that don’t fit the term', !/Choose anyway/.test(html) && /data-pick/.test(html), html.slice(0, 200));
   run('Object.assign(M, M_BLANK())');
 }
