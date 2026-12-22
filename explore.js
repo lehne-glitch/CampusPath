@@ -8,6 +8,15 @@
 const X = { on: false, q: '', deg: 'all', field: 'all', title: null };
 const DEG_SHORT = { 'Bachelor of Arts': 'B.A.', 'Bachelor of Science': 'B.S.', 'Bachelor of Fine Arts': 'B.F.A.', 'Bachelor of Music': 'B.M.' };
 const exploreMaps = () => { const D = campus().degreeMaps && campus().degreeMaps(); return D ? D.maps : []; };
+// open a major's plan (title) or go back to the list (null). Leaving the list remembers where you were; coming back returns
+// there and focuses the plan you'd opened. "← All majors" and the browser's Back (hub.js) both come through here.
+function exploreShow(title) {
+  if (title && X.on && !X.title) X.from = { title, y: scrollY };
+  const back = !title && X.from; X.on = true; X.title = title; render();
+  if (!back) { scrollTo(0, 0); return; }
+  scrollTo(0, back.y); X.from = null;
+  const b = document.querySelector(`[data-xopen="${back.title.replace(/["\\]/g, '\\function openExplore() {')}"]`); if (b && b.focus) b.focus({ preventScroll: true });
+}
 function openExplore() { X.on = true; X.title = null; render(); scrollTo(0, 0); }
 function closeExplore() { X.on = false; X.title = null; render(); scrollTo(0, 0); }
 
@@ -92,8 +101,8 @@ function exploreCourse(codes) {
 }
 function bindExplore() {
   const c = $('#xClose'); if (c) c.onclick = closeExplore;
-  const b = $('#xBack'); if (b) b.onclick = () => { X.title = null; render(); scrollTo(0, 0); };
-  const open = () => document.querySelectorAll('[data-xopen]').forEach(e => e.onclick = () => { X.title = e.dataset.xopen; render(); scrollTo(0, 0); });
+  const b = $('#xBack'); if (b) b.onclick = () => exploreShow(null);
+  const open = () => document.querySelectorAll('[data-xopen]').forEach(e => e.onclick = () => exploreShow(e.dataset.xopen));
   open();
   document.querySelectorAll('[data-xdeg]').forEach(e => e.onclick = () => { X.deg = e.dataset.xdeg; render(); });
   document.querySelectorAll('[data-xfield]').forEach(e => e.onclick = () => { X.field = e.dataset.xfield; const y = scrollY; render(); scrollTo(0, y); const f = document.querySelector(`[data-xfield="${X.field}"]`); if (f) f.focus(); });

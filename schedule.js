@@ -133,7 +133,7 @@ function tqTuneCard() {
     return `<fieldset class="qrow"><legend>${esc(q.q)}</legend><div class="qpills" role="${q.multi ? 'group' : 'radiogroup'}">${q.opts.map(([v, l, sub]) => `<label class="qpill"${sub ? ` title="${esc(sub)}"` : ''}><input type="${q.multi ? 'checkbox' : 'radio'}" name="tune-${id}" data-tune="${id}" value="${v}" ${tqPicked(q, a, v) ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div>${q.opts.filter(([v]) => tqPicked(q, a, v)).map(([v]) => tqExtra(q, a, v)).join('')}</fieldset>`;
   };
   const marked = Object.keys(W.grid || {}).length;
-  return `<div class="card tune" id="tqTune"><div class="tunehead"><div><h2 class="h2" style="margin:0">Fit ${t} to your life</h2><p class="small" style="margin:4px 0 0">Your schedules below already work with these. Change anything and they update right away.</p></div><button class="btn primary" id="tqDone">Looks good</button></div>
+  return `<div class="card tune" id="tqTune"><div class="tunehead"><div><h2 class="h2" style="margin:0">Fit ${t} to your life</h2><p class="small" style="margin:4px 0 0">Your schedules below already work with these. Change anything and they update right away.</p></div><button class="btn primary" id="tqDone" title="Hide these questions. They stay in Settings.">Looks good</button></div>
     ${row('format')}${row('reg')}${row('work')}
     <details class="qrow"${marked || TQ.gridOpen ? ' open' : ''} id="tqGrid"><summary>Times you can’t take classes${marked ? '' : ' (work, commute, family…)'}</summary>${tqTimesHTML()}</details>
     <fieldset class="qrow"><legend>Breaks and days on campus</legend>${tqPrefsHTML()}</fieldset>
@@ -469,7 +469,7 @@ function viewWeek() {
   const P = S.profile, r = wkBuild(), C = campus(), term = termName(r.term);
   const sol = r.sols[Math.min(W.sel, r.sols.length - 1)];
   const head = `<div class="head"><div><h1>Current term · ${term}</h1><p>${esc(P.major || 'Your program')} · the classes in your Graduation Map’s ${term} box · sections from PSU’s Class Schedule</p></div>
-   <div class="ctrls"><button class="btn ghost" id="wkBack">← Back to my map</button></div></div>`;
+   <div class="ctrls"><button class="btn ghost" id="wkBack">← Back to my map</button>${TQ.tuneOpen && sol ? `<button class="btn soft" id="wkJump">See your ${r.sols.length > 1 ? r.sols.length + ' schedules' : 'schedule'} ↓</button>` : ''}</div></div>`;
   const asOf = r.asOf ? `Sections updated ${esc(fmtAsOf(r.asOf))}` : 'Section data date unknown';
   const live = `<a href="${C.scheduleUrl}" target="_blank" rel="noopener">PSU’s live Class Schedule ↗</a>`;
   const noTimes = r.noData.filter(x => x.why === 'times' || x.why === 'posted'), others = r.noData.filter(x => x.why !== 'times' && x.why !== 'posted');
@@ -479,7 +479,7 @@ function viewWeek() {
     ${a.choices.length ? `<div class="wkchoices">${a.choices.map((ch, i) => `<button class="btn ${i ? 'ghost' : 'soft'}" data-wkask="${esc(a.c.code)}" data-i="${i}"><span>${esc(ch.label)}</span>${ch.sub ? `<span class="small">${esc(ch.sub)}</span>` : ''}</button>`).join('')}</div>` : '<p class="small" style="margin:0">No other section or format fits. Ask your advisor whether another way to take it is possible.</p>'}</div>`).join('');
   const tabs = r.sols.length > 1 ? `<div class="otabs" role="tablist">${r.sols.map((s, i) => `<button class="otab ${s === sol ? 'on' : ''}" role="tab" aria-selected="${s === sol}" data-wksel="${i}"><div class="row"><span class="h3">Schedule ${i + 1}</span>${i === 0 ? chip('Best fit', 'ok') : ''}</div><span class="small">${wkCredits(s, r)} cr. · ${wkDaysOn(s).size} day${wkDaysOn(s).size === 1 ? '' : 's'} on campus · ${[...wkDaysOn(s)].sort((a, b) => WK_DAYS.indexOf(a) - WK_DAYS.indexOf(b)).map(wkDayName).join('/') || 'online only'}</span></button>`).join('')}</div>` : '';
   const online = sol ? sol.opts.filter(o => !o.skip && o.online) : [];
-  const calCard = sol ? `<div class="card wkres">${tabs}
+  const calCard = sol ? `<div class="card wkres" id="wkRes">${tabs}
      <div class="ohead"><div><h2 class="h2">${r.sols.length > 1 ? `Schedule ${r.sols.indexOf(sol) + 1}` : 'Your week'}</h2><div class="small">${asOf}. Seats change by the minute, so confirm in ${live} before you register.</div></div><div class="big"><b>${wkCredits(sol, r)}</b><span>credits · ${wkDaysOn(sol).size} day${wkDaysOn(sol).size === 1 ? '' : 's'} on campus</span></div></div>
      ${wkCalHTML(sol, r.courses)}
      ${online.length ? `<p class="small" style="margin:0"><b>No set meeting time:</b> ${online.map(o => esc(o.code)).join(', ')} (online)</p>` : ''}
@@ -495,6 +495,7 @@ function viewWeek() {
 }
 function bindWeek() {
   $('#wkBack').onclick = () => go(4);
+  const jump = $('#wkJump'); if (jump) jump.onclick = () => { const res = $('#wkRes'); res.scrollIntoView({ behavior: 'smooth', block: 'start' }); res.setAttribute('tabindex', '-1'); res.focus({ preventScroll: true }); };
   bindTune();
   const ta = $('#tqSettings'); if (ta) ta.onclick = () => go(2);
   const redo = () => { W.memo = null; render(); };

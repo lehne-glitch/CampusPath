@@ -92,8 +92,8 @@ function showRoute(h, replace) {
   G.on = false;
   if (base === '#explore-majors') {
     let title = null; try { title = rest ? decodeURIComponent(rest) : null; } catch (e) { title = null; }
-    S.hub = false; X.on = true; X.title = title && exploreMaps().some(m => m.title === title) ? title : null;
-    render(); scrollTo(0, 0); return;
+    if (!X.on) X.from = null;                                        // arriving from another page: start at the top
+    S.hub = false; exploreShow(title && exploreMaps().some(m => m.title === title) ? title : null); return;
   }
   X.on = false; go(1);                                    // #home, an empty hash, or a "coming soon" / unknown hash: the Import DARS homepage
 }
