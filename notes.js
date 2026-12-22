@@ -200,7 +200,7 @@ function viewAdvising() {
     return `<section class="pterm"><h3>${key}${k === 0 ? ' · next term' : ''}${k === Math.max(0, m.gradIdx) ? ' · graduation term' : ''} <span>${m.used[k] + open} credits${open ? ` (${open} open for electives)` : ''}</span></h3>${tn ? `<p class="pnote"><b>Note:</b> ${esc(tn)}</p>` : ''}
      <table><thead><tr><th>Class</th>${tagged ? '<th>Status</th>' : ''}<th class="pcr">Cr.</th></tr></thead><tbody>${list.map(i => advRow(i, tagged)).join('')}${open ? `<tr class="popen"><td>Open credits: electives, a minor, or anything you choose</td>${tagged ? '<td></td>' : ''}<td class="pcr">${open}</td></tr>` : ''}</tbody></table></section>`;
   };
-  const ics = wk ? '<button class="btn soft" id="advIcs">Download my class schedule</button>' : '';
+  const ics = wk ? '<button class="btn soft" id="advIcs">Download calendar (.ics)</button>' : '';
   return `<section class="wrap advwrap">${ADV_DEFS}
    <div class="card advsend noprint"><div><h1 style="margin:0">Send to your advisor</h1><p class="small" style="margin:6px 0 0">Everything your advisor needs on one page: where you stand, next term’s classes and CRNs, your graduation map, and your questions. Check it over below, then send it.</p></div>
     <div class="note" style="background:var(--warning-bg)"><span>${ic('alert')}</span><span>${NOTE_HINT}</span></div>
@@ -244,7 +244,7 @@ function viewAdvising() {
 
     <section class="pblock padv"><h2><span class="pnum">5</span> Advisor’s notes</h2><p class="psmall">For the advisor to write on during the appointment.</p><div class="plines" aria-hidden="true">${'<i></i>'.repeat(7)}</div></section>
 
-    <footer class="pfoot"><h2>Where the data comes from</h2><ul>${advSources().map(s => `<li>${esc(s)}</li>`).join('')}</ul><p class="psmall">${esc(ADV_ASK())}</p><p><b>${ADV_FINAL}</b></p></footer>
+    <footer class="pfoot"><h2>Where the data comes from</h2><ul>${advSources().map(s => `<li>${esc(s)}</li>`).join('')}</ul><p class="psmall printonly">${esc(ADV_ASK())}</p><p><b>${ADV_FINAL}</b></p></footer>
    </article>
    <div class="card advsend advend noprint"><p class="small" style="margin:0"><b>Checked it over?</b> Save or copy it, then send it to your advisor.</p><span class="acts"><button class="btn primary" id="advPdf2">Download PDF (letter size)</button><button class="btn soft" id="advCopy2">Copy as text</button><button class="tlink" id="advToTop">Email it ↑</button></span></div>
    <div class="card advsend advend noprint" id="advAgree"><p class="small" style="margin:0"><b>Did your advisor agree?</b> After your meeting, tell us at ${esc(FEEDBACK.to)}. Each answer opens your own email app with just that answer.</p><span class="acts">${['Yes', 'Mostly', 'No'].map(a => `<a class="tlink" href="${esc(agreeHref(a))}">${a}</a>`).join('')}</span></div></section>`;

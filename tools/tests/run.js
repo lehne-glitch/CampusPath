@@ -317,7 +317,7 @@ console.log('Choosing class times (fictional sections)');
   check('linked sections are taken together (same link letters)', ch && new Set(ch.secs.map(s => s.link)).size === 1 && ch.secs.length === 2, ch && ch.key);
   check('no two classes overlap, and none sit in a can’t-do time', run('(() => { const s = W.memo.sols[0].opts.filter(o => !o.skip); return s.every((a, i) => s.every((b, j) => i === j || !wkOptsClash(a, b))) && s.every(o => !wkHard(o)); })()'));
   check('Copy my CRNs lists every section', run('wkCRNs(W.memo.sols[0]).length') === sol.opts.filter(o => !o.skip).reduce((n, o) => n + o.secs.length, 0));
-  check('schedule screen renders, with an “updated” time and the live class search link', /Sections updated/.test(run('viewWeek()')) && /StudentRegistrationSsb/.test(run('viewWeek()')));
+  check('schedule screen renders, with an “updated” time and the PSU Class Schedule link', /Sections updated/.test(run('viewWeek()')) && /StudentRegistrationSsb/.test(run('viewWeek()')));
   check('the screen shows no buildings or rooms', !/\b(Room|Bldg|Building)\b|\bNA\b/.test(run('viewWeek()')));
   run('W.lock["CH 227Z"] = "21001"; W.memo = null'); r = run('wkBuild()');
   check('a locked section stays, and the rest rebuilds around it (it’s labeled as in a can’t-do time)', r.sols[0].opts.some(o => o.code === 'CH 227Z' && o.key === '21001') && /you picked it/.test(run('viewWeek()')));
@@ -329,24 +329,26 @@ console.log('Choosing class times (fictional sections)');
     const rows = h => h.split('<div class="wkrow"').slice(1), seen = h => h.replace(/<[^>]+>/g, ' ');
     const noNumbers = h => !/\b(seats?|open|waitlist(ed)?|full|filling up)\W{0,3}\d/i.test(seen(h)) && !/\d\W{0,3}(seats?|open|left|waiting|enrolled|on the waitlist)\b/i.test(seen(h));
     const fresh = week(3), asOf = run(`fmtAsOf(${JSON.stringify(sch.seatsAt)})`), noteAt = fresh.indexOf('This isn’t live.');
-    check('fresh seat data: one yellow note under the heading, “This isn’t live. Seats as of <date, time>; check PSU’s class search before you register.”',
+    check('fresh seat data: one yellow note under the heading, “This isn’t live. Seats as of <date, time>; check PSU’s Class Schedule before you register.”',
       fresh.split('This isn’t live.').length === 2 && noteAt > fresh.indexOf('<h1>Next term · Winter 2027') && noteAt < fresh.indexOf('class="card') &&
-      new RegExp(`<div class="note" style="background:var\\(--warning-bg\\)"><span><svg class="ic"[^]*?</span><span><b>This isn’t live\\.</b> Seats as of ${asOf}; check <a class="seatlive" href="[^"]*StudentRegistrationSsb[^"]*" target="_blank" rel="noopener">PSU’s class search ↗</a> before you register\\.</span></div>`).test(fresh),
+      new RegExp(`<div class="note" style="background:var\\(--warning-bg\\)"><span><svg class="ic"[^]*?</span><span><b>This isn’t live\\.</b> Seats as of ${asOf}; check <a class="seatlive" href="[^"]*StudentRegistrationSsb[^"]*" target="_blank" rel="noopener">PSU’s Class Schedule ↗</a> before you register\\.</span></div>`).test(fresh),
       (fresh.match(/<div class="note"[^]{0,600}This isn’t live[^]{0,300}/) || [''])[0]);
+    check('the seat warning is said once: no second “seats change” line, no snapshot disclaimer, and PSU’s site is always “PSU’s Class Schedule”',
+      !/Seats change by the minute|schedule draft from|class search|live Class Schedule|final word/.test(fresh.replace(/<[^>]+>/g, ' ')) && /Check seats in PSU’s Class Schedule ↗/.test(fresh), fresh.replace(/<[^>]+>/g, ' ').match(/.{0,60}(Seats change by the minute|schedule draft from|class search|live Class Schedule).{0,40}/));
     check('fresh seat data: every class has one status chip, in words and color (Full, Waitlist, Filling up)',
       rows(fresh).length > 0 && rows(fresh).every(h => (h.split('<div class="wkctl"')[0].match(/seatchip/g) || []).length === 1) &&
       /class="chip bad seatchip">Full</.test(fresh) && /class="chip warn seatchip">Waitlist</.test(fresh) && /class="chip warn seatchip">Filling up</.test(fresh) && !/Check live seats/.test(fresh));
     check('fresh seat data: no seat or waitlist numbers anywhere on the page', noNumbers(fresh) && !/"(cap|enr|wl|wcap)"/.test(fresh), seen(fresh).match(/.{0,40}\b(seats?|open|waitlist|full)\W{0,3}\d.{0,20}/i));
     for (const [label, at] of [['older than 36 hours', 40], ['missing', null]]) {
       const h = week(at);
-      check(`seat data ${label}: the note becomes “No recent seat data for Winter 2027. Check PSU’s class search for seats.”`,
-        !/This isn’t live/.test(h) && /<div class="note" style="background:var\(--warning-bg\)"><span><svg class="ic"[^]*?<\/span><span>No recent seat data for Winter 2027\. Check <a class="seatlive" href="[^"]*StudentRegistrationSsb[^"]*" target="_blank" rel="noopener">PSU’s class search ↗<\/a> for seats\.<\/span><\/div>/.test(h));
+      check(`seat data ${label}: the note becomes “No recent seat data for Winter 2027. Check PSU’s Class Schedule for seats.”`,
+        !/This isn’t live/.test(h) && /<div class="note" style="background:var\(--warning-bg\)"><span><svg class="ic"[^]*?<\/span><span>No recent seat data for Winter 2027\. Check <a class="seatlive" href="[^"]*StudentRegistrationSsb[^"]*" target="_blank" rel="noopener">PSU’s Class Schedule ↗<\/a> for seats\.<\/span><\/div>/.test(h));
       check(`seat data ${label}: no chips; each class has a “Check live seats” link instead`, !/seatchip/.test(h) && rows(h).length > 0 && rows(h).every(r => /Check live seats →/.test(r.split('<div class="wkctl"')[0])) && noNumbers(h));
     }
     all().forEach(x => { delete x.ss; }); delete sch.seatsAt; run('W.memo = null');
   }
   { const css = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    check('the PSU class search link in the seat note is a 44 px target on phones', /@media \(max-width:600px\)\{[^@]*?[,\s{]\.seatlive[,{][^}]*min-height:44px/.test(css) && /@media \(max-width:600px\)\{[^@]*?[,\s{]\.seatlive[,{][^}]*display:inline-flex/.test(css)); }
+    check('the PSU Class Schedule link in the seat note is a 44 px target on phones', /@media \(max-width:600px\)\{[^@]*?[,\s{]\.seatlive[,{][^}]*min-height:44px/.test(css) && /@media \(max-width:600px\)\{[^@]*?[,\s{]\.seatlive[,{][^}]*display:inline-flex/.test(css)); }
   check('the next-term plan no longer says CampusPath doesn’t show seats, and keeps where offerings come from and when',
     (() => { const h = run('viewPlan()'); return !/doesn’t show seat/.test(h) && /Offerings from PSU’s Class Schedule and Course Projections Guide, updated /.test(h) && /from last night’s copy, not live: check seats in the <a href="[^"]*StudentRegistrationSsb/.test(h); })());
   // a course whose only section is in a can't-do time
@@ -391,7 +393,7 @@ console.log('Choosing class times (fictional sections)');
     const nd = ev(`${codes[2]} Lecture [${codes[2]}]`);
     check('calendar file: a section without its own dates uses PSU’s term dates and says so', /DTSTART;TZID=America\/Los_Angeles:20270104T130000/.test(nd) && /UNTIL=20270315T065959Z/.test(nd) && /PSU’s Winter 2027 class dates/.test(nd));
     check('calendar file: special characters are escaped', !/[^\\][,;]/.test((unfold.match(/^SUMMARY:.*$/gm) || []).join('')) && !/^DESCRIPTION:.*[^\\],/m.test(unfold));
-    check('“Download my class schedule” is on the schedule screen and the advising printout', /Download my class schedule/.test(run('viewWeek()')) && (run('buildMap()'), /id="advIcs"/.test(run('viewAdvising()'))));
+    check('“Download calendar (.ics)” is on the schedule screen and the advising printout, with no caption explaining it', /id="wkIcs">Download calendar \(\.ics\)</.test(run('viewWeek()')) && !/Download my class schedule|saves a calendar file/.test(run('viewWeek()')) && (run('buildMap()'), /id="advIcs">Download calendar \(\.ics\)</.test(run('viewAdvising()'))));
     check('after a download, the note points to Weekview, Google and Apple Calendar', (() => { run(`W.icsNote = { key: wkKey(), name: ${JSON.stringify(f.name)}, noTime: [${JSON.stringify(codes[1])}], noDates: [] }`); const h = run('viewWeek()'); return /Open Weekview and upload this file to block out your class times\. It also works with Google and Apple Calendar\./.test(h) && /nothing was uploaded/.test(h); })());
     check('the note goes away once the schedule changes', (() => { run('W.grid["F:20"] = "p"; W.memo = null'); return !/Open Weekview/.test(run('viewWeek()')); })());
     Object.keys(sch.courses).forEach(k => delete sch.courses[k]); Object.assign(sch.courses, JSON.parse(keep));
@@ -691,8 +693,11 @@ console.log('Feedback by email (helper) and the advisor-agreement ask');
   check('each answer email holds only the answer and an empty comment line (no DARS, no plan)', links.length === 3 && links.every(l => l.body === `Answer: ${l.label}\nComment: `), JSON.stringify(links.map(l => l.body)));
   const FINAL = 'Made with CampusPath, a student-built planner. Your DARS and your advisor have the final word.', ASK = 'After your meeting, tell us if your advisor agreed: campuspath@gmail.com';
   const foot = (adv.match(/<footer class="pfoot">([\s\S]*?)<\/footer>/) || [, ''])[1], lastSrc = foot.lastIndexOf('</li>');
-  check('the printout ends with the sources, then the small ask line, then the bold final sentence', lastSrc > 0 && foot.indexOf(`<p class="psmall">${ASK}</p>`) > lastSrc && foot.endsWith(`<p class="psmall">${ASK}</p><p><b>${FINAL}</b></p>`), foot.slice(lastSrc));
+  check('the printout ends with the sources, then the small ask line, then the bold final sentence', lastSrc > 0 && foot.indexOf(`<p class="psmall printonly">${ASK}</p>`) > lastSrc && foot.endsWith(`<p class="psmall printonly">${ASK}</p><p><b>${FINAL}</b></p>`), foot.slice(lastSrc));
   check('“Copy as text” ends with the same final sentence', run('advisingText()').endsWith('\n\n' + FINAL));
+  { const css = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), pr = (css.match(/@media print\{[^]*?\n\}/) || [''])[0];
+    check('the ask line is hidden on screen (the “Did your advisor agree?” card follows it) and shows in print', /\n\.printonly\{display:none\}\n/.test(css) && /\.printonly\{display:block\}/.test(pr));
+    check('the site footer is hidden in print: the printout has its own closing line', /[,\s]\.sitefoot\{display:none !important\}/.test(pr)); }
   // the PDF as a reader shows it: each page's text runs, in drawing order
   const pdf = run('(() => { let s = ""; for (const c of advPdf()) s += String.fromCharCode(c); return s; })()');
   const pages = [...pdf.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map(m => [...m[1].matchAll(/BT \/(F\d) ([\d.]+) Tf [\d. ]+ rg ([\d.]+) ([\d.]+) Td \(((?:\\.|[^\\)])*)\) Tj ET/g)]
@@ -746,6 +751,7 @@ console.log('Finding your way: map next steps, legend, badges, Settings (sample 
   const html = run('viewMap()'), notes = (html.match(/<details class="gnote"[\s\S]*?<\/details>/) || [''])[0];
   const open = run('(() => { const o = openChoices(buildMap()); return o.open + o.sugg; })()');
   check('the map starts with numbered next steps: choose classes, plan next term, send to your advisor', /class="nextsteps"/.test(html) && /Choose your open classes/.test(html) && /href="#plan\/current-term"/.test(html) && /href="#plan\/advising"/.test(html), (html.match(/class="nextsteps"[\s\S]{0,300}/) || [''])[0]);
+  check('“About this map” says draft and “one possible plan” in one sentence', (html.match(/one possible plan/g) || []).length <= 1 && /(Like PSU’s degree map, which PSU calls one possible plan, this|This) is a draft to discuss with your advisor, not an official plan\./.test(html) && !/plan\.<\/span>[^]*?PSU calls it one possible plan/.test(html));
   check('the open-choices count is a button that jumps to the next class to choose', new RegExp('<button[^>]*id="mNextOpen"[\\s\\S]{0,200}>' + open + '<').test(html), (html.match(/id="mNextOpen"[\s\S]{0,200}/) || ['no button'])[0]);
   check('the color key sits below the terms, out of the way, not hidden in the closed Notes', /class="mlegend"/.test(html) && !/class="mlegend"/.test(notes) && html.indexOf('class="mlegend"') > html.lastIndexOf('class="myear"'));
   check('the legend says what “can slip” means', /can slip N[^<]*terms later/.test(html));
@@ -761,6 +767,7 @@ console.log('Finding your way: Next term and Explore majors (sample DARS)');
   run('TQ.tuneOpen = true'); const open = run('viewWeek()');
   check('with the questions open, a button jumps straight to the ready schedules', n > 0 && new RegExp('id="wkJump"[^>]*>See your ' + (n > 1 ? n + ' schedules' : 'schedule') + ' ↓<').test(open) && /class="card wkres" id="wkRes"/.test(open), (open.match(/id="wkJump"[^<]*/) || ['no button, ' + n + ' schedules'])[0]);
   check('“Looks good” says it hides the questions', /id="tqDone"[^>]*title="Hide these questions[^"]*"/.test(open) || /title="Hide these questions[^"]*"[^>]*id="tqDone"/.test(open));
+  check('Next term says “change it in Settings” once, in the foot note, even with the questions open', /class="note wkfoot"[^]*Settings/.test(open) && !/Settings/.test(open.replace(/<div class="note wkfoot">[^]*?Save my times in this browser<\/button><\/span><\/div>/, '').replace(/<[^>]+>/g, ' ')) && !/stays? in Settings|any time in Settings/.test(fs.readFileSync(path.join(ROOT, 'schedule.js'), 'utf8')));
   run('TQ.tuneOpen = false'); check('with the questions folded away, no jump button (the schedules are already on top)', !/id="wkJump"/.test(run('viewWeek()')));
   // Explore majors: going back from a major's plan (← All majors or the browser's Back, both through exploreShow) returns to where you were
   run('var __st = []; scrollTo = (x, y) => __st.push(y); scrollY = 0; X.on = true; exploreShow(null)');

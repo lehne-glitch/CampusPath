@@ -467,17 +467,18 @@ a.hcard:hover{text-decoration:none;border-color:var(--purple);background:var(--p
 .ptag{display:inline-block;font:600 11px/15px "Open Sans",sans-serif;border:1px solid #b9b9c6;border-radius:999px;padding:0 7px;color:#333}
 .popen td{color:#555;font-style:italic}
 .pfoot{border-top:1px solid #d6d6de;padding-top:10px;color:#333}.pfoot h2{border:0;padding:0}
+.printonly{display:none}
 @media (max-width:860px){.paper{padding:22px 18px}.pfacts{grid-template-columns:1fr}}
 @media print{
  @page{size:letter portrait;margin:0.6in}
  .paper .pterm table{font-size:10pt}.paper th:nth-child(2),.paper td:nth-child(2){width:1.6in}
  html,body{background:#fff !important;color:#000}
  body *{box-shadow:none !important}
- .glows,header.top,.noprint,.hbtn,.hpanel,#modalRoot,.toast,.stepper,.mprog{display:none !important}
+ .glows,header.top,.noprint,.hbtn,.hpanel,#modalRoot,.toast,.stepper,.mprog,.sitefoot{display:none !important}
+ .printonly{display:block}
  .app{display:block;min-height:0}
  .app,main,.wrap,.advwrap{padding:0 !important;margin:0 !important;max-width:none !important;background:#fff !important}
  .paper{border-radius:0;padding:0;max-width:none;font-size:11pt;line-height:1.4}
- .sitefoot{color:#444;padding:12px 0 0;max-width:none}
  .pblock h2{break-after:avoid;page-break-after:avoid}
  .topbar{display:none !important}
 }

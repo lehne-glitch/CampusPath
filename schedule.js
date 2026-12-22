@@ -133,11 +133,10 @@ function tqTuneCard() {
     return `<fieldset class="qrow"><legend>${esc(q.q)}</legend><div class="qpills" role="${q.multi ? 'group' : 'radiogroup'}">${q.opts.map(([v, l, sub]) => `<label class="qpill"${sub ? ` title="${esc(sub)}"` : ''}><input type="${q.multi ? 'checkbox' : 'radio'}" name="tune-${id}" data-tune="${id}" value="${v}" ${tqPicked(q, a, v) ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div>${q.opts.filter(([v]) => tqPicked(q, a, v)).map(([v]) => tqExtra(q, a, v)).join('')}</fieldset>`;
   };
   const marked = Object.keys(W.grid || {}).length;
-  return `<div class="card tune" id="tqTune"><div class="tunehead"><div><h2 class="h2" style="margin:0">Fit ${t} to your life</h2><p class="small" style="margin:4px 0 0">Your schedules below already work with these. Change anything and they update right away.</p></div><button class="btn primary" id="tqDone" title="Hide these questions. They stay in Settings.">Looks good</button></div>
+  return `<div class="card tune" id="tqTune"><div class="tunehead"><div><h2 class="h2" style="margin:0">Fit ${t} to your life</h2><p class="small" style="margin:4px 0 0">Your schedules below already work with these. Change anything and they update right away.</p></div><button class="btn primary" id="tqDone" title="Hide these questions">Looks good</button></div>
     ${row('format')}${row('reg')}${row('work')}
     <details class="qrow"${marked || TQ.gridOpen ? ' open' : ''} id="tqGrid"><summary>Times you can’t take classes${marked ? '' : ' (work, commute, family…)'}</summary>${tqTimesHTML()}</details>
-    <fieldset class="qrow"><legend>Breaks and days on campus</legend>${tqPrefsHTML()}</fieldset>
-    <p class="small" style="margin:0">All of this stays in Settings, so you can change it later.</p></div>`;
+    <fieldset class="qrow"><legend>Breaks and days on campus</legend>${tqPrefsHTML()}</fieldset></div>`;
 }
 function bindTune() {
   const box = $('#tqTune'); if (!box) return;
@@ -152,7 +151,7 @@ function bindTune() {
   const clr = $('#wkClear'); if (clr) clr.onclick = () => { W.grid = {}; W.memo = null; keep(); };
   const prefs = () => { W.minBreak = +$('#wkBreak').value; W.maxDays = +$('#wkDays').value; W.fewDays = !!$('#wkFew').checked; W.memo = null; keep(); };
   ['#wkBreak', '#wkDays', '#wkFew'].forEach(id => { const el = $(id); if (el) el.onchange = prefs; });
-  $('#tqDone').onclick = () => { TQ.tuneOpen = false; render(); toast('Change these any time in Settings'); };
+  $('#tqDone').onclick = () => { TQ.tuneOpen = false; render(); };
 }
 function tqRead(q) {
   const a = TQ.draft, root = $('#modalRoot'); if (!root || !root.querySelectorAll) return;
@@ -454,7 +453,7 @@ function wkRowsHTML(sol, r) {
       <div class="small">${o.secs.map(s => `${esc(s.type || 'Section')} · CRN ${esc(String(s.crn))} · ${esc(meetText(s))}${partTerm(s, r.term) ? ` (${esc(partTerm(s, r.term))})` : ''} · ${esc(s.meth || MODES[s.m] || '')} · ${esc((s.f || []).join(', ') || 'Instructor TBA')}`).join('<br>')}</div>
       <div class="chips">${chip(c.label.length > 34 ? c.label.slice(0, 32) + '…' : c.label, 'violet')}${o.seat !== 'unknown' ? seatChip(o.seat) : liveSeatsLink(o.secs[0] && o.secs[0].crn)}${o.noTime ? chip('Time not posted', 'warn') : ''}${W.relax[o.code] ? chip('Can’t-do times relaxed', 'warn') : wkHard(o) ? chip('In your can’t-do times (you picked it)', 'warn') : ''}${o.meets.some(m => wkHits(m, 'p')) ? chip('In a “rather not” time', 'warn') : ''}</div></div>
       <div class="wkctl"><label class="sr" for="wks-${esc(o.code.replace(/\W+/g, '-'))}">Section for ${esc(o.code)}</label><select class="ctl" id="wks-${esc(o.code.replace(/\W+/g, '-'))}" data-wksec="${esc(o.code)}"><option value="${esc(o.key)}">${esc(wkMeetsText(o))}</option>${alts.slice(0, 25).map(x => `<option value="${esc(x.key)}">${esc(wkMeetsText(x))}${wkHard(x) ? ' · in your can’t-do times' : ''}${x.seat === 'full' ? ' · full' : x.seat === 'wait' ? ' · waitlist' : ''}</option>`).join('')}</select>
-      <button class="btn ${locked ? 'soft' : 'ghost'}" data-wklock="${esc(o.code)}" data-key="${esc(o.key)}" aria-pressed="${locked}">${locked ? ic('lock') + ' Locked' : 'Lock'}</button><button class="link" data-course="${esc(o.code)}">Every time ›</button></div></div>`;
+      <button class="btn ${locked ? 'soft' : 'ghost'}" data-wklock="${esc(o.code)}" data-key="${esc(o.key)}" aria-pressed="${locked}">${locked ? ic('lock') + ' Locked' : 'Lock'}</button><button class="link" data-course="${esc(o.code)}">All sections ›</button></div></div>`;
   });
   return rows.join('');
 }
@@ -467,7 +466,7 @@ function weekChangesNote() {
 }
 // seat status (seats.js) is last night's copy: say how old it is, or that there's none recent for this term
 function wkSeatNote(term) {
-  const at = seatStatusAt(`${term.year}${TERM_CODE[term.season]}`), link = `<a class="seatlive" href="${campus().scheduleUrl}" target="_blank" rel="noopener">PSU’s class search ↗</a>`;
+  const at = seatStatusAt(`${term.year}${TERM_CODE[term.season]}`), link = `<a class="seatlive" href="${campus().scheduleUrl}" target="_blank" rel="noopener">PSU’s Class Schedule ↗</a>`;
   return `<div class="note" style="background:var(--warning-bg)"><span>${ic('alert')}</span><span>${at ? `<b>This isn’t live.</b> Seats as of ${esc(fmtAsOf(at))}; check ${link} before you register.` : `No recent seat data for ${esc(termName(term))}. Check ${link} for seats.`}</span></div>`;
 }
 function viewWeek() {
@@ -476,27 +475,27 @@ function viewWeek() {
   const head = `<div class="head"><div><h1>Next term · ${term}</h1><p>${esc(P.major || 'Your program')} · the classes in your Graduation Map’s ${term} box · sections from PSU’s Class Schedule</p></div>
    <div class="ctrls"><button class="btn ghost" id="wkBack">← Back to my map</button>${TQ.tuneOpen && sol ? `<button class="btn soft" id="wkJump">See your ${r.sols.length > 1 ? r.sols.length + ' schedules' : 'schedule'} ↓</button>` : ''}</div></div>`;
   const asOf = r.asOf ? `Sections updated ${esc(fmtAsOf(r.asOf))}` : 'Section data date unknown';
-  const live = `<a href="${C.scheduleUrl}" target="_blank" rel="noopener">PSU’s live Class Schedule ↗</a>`;
+  const live = `<a href="${C.scheduleUrl}" target="_blank" rel="noopener">PSU’s Class Schedule ↗</a>`;
   const noTimes = r.noData.filter(x => x.why === 'times' || x.why === 'posted'), others = r.noData.filter(x => x.why !== 'times' && x.why !== 'posted');
   const dataNote = noTimes.length ? `<div class="note" style="background:var(--warning-bg)"><span>${ic('clock')}</span><span>${noTimes.length === r.courses.filter(c => c.code).length ? `<b>CampusPath’s copy of PSU’s Class Schedule doesn’t have section times for ${term} yet</b>, so it can’t build a week from them.` : `<b>No section times in CampusPath’s data for ${noTimes.map(x => esc(x.c.code)).join(', ')}</b>, so ${noTimes.length > 1 ? 'they’re' : 'it’s'} not on the calendar.`} ${noTimes.some(x => x.why === 'posted') ? `PSU hasn’t posted the ${term} schedule yet. ` : ''}Look up days and times in ${live}. Your times below still work once the data has them.</span></div>` : '';
-  const otherNote = others.length ? `<div class="note"><span>${ic('clipboard')}</span><span>${others.map(x => x.why === 'pick' ? `<b>${esc(x.c.label)}</b>: pick a section in the Class Schedule` : `<b>${esc(x.c.code)}</b> isn’t in the ${term} Class Schedule`).join('; ')}.</span></div>` : '';
+  const otherNote = others.length ? `<div class="note"><span>${ic('clipboard')}</span><span>${others.map(x => x.why === 'pick' ? `<b>${esc(x.c.label)}</b>: pick a section in PSU’s Class Schedule` : `<b>${esc(x.c.code)}</b> isn’t in PSU’s ${term} Class Schedule`).join('; ')}.</span></div>` : '';
   const asks = (r.asks || []).map(a => `<div class="card wkask" role="group" aria-labelledby="ask-${esc(a.c.code)}"><div class="chips">${chip('Needs your decision', 'bad')}</div><h2 class="h3" id="ask-${esc(a.c.code)}">${esc(a.c.code)} doesn’t fit your times</h2><p class="small" style="margin:0;color:var(--ink)">${esc(a.why)} ${esc(a.cost)}</p>
     ${a.choices.length ? `<div class="wkchoices">${a.choices.map((ch, i) => `<button class="btn ${i ? 'ghost' : 'soft'}" data-wkask="${esc(a.c.code)}" data-i="${i}"><span>${esc(ch.label)}</span>${ch.sub ? `<span class="small">${esc(ch.sub)}</span>` : ''}</button>`).join('')}</div>` : '<p class="small" style="margin:0">No other section or format fits. Ask your advisor whether another way to take it is possible.</p>'}</div>`).join('');
   const tabs = r.sols.length > 1 ? `<div class="otabs" role="tablist">${r.sols.map((s, i) => `<button class="otab ${s === sol ? 'on' : ''}" role="tab" aria-selected="${s === sol}" data-wksel="${i}"><div class="row"><span class="h3">Schedule ${i + 1}</span>${i === 0 ? chip('Best fit', 'ok') : ''}</div><span class="small">${wkCredits(s, r)} cr. · ${wkDaysOn(s).size} day${wkDaysOn(s).size === 1 ? '' : 's'} on campus · ${[...wkDaysOn(s)].sort((a, b) => WK_DAYS.indexOf(a) - WK_DAYS.indexOf(b)).map(wkDayName).join('/') || 'online only'}</span></button>`).join('')}</div>` : '';
   const online = sol ? sol.opts.filter(o => !o.skip && o.online) : [];
   const calCard = sol ? `<div class="card wkres" id="wkRes">${tabs}
-     <div class="ohead"><div><h2 class="h2">${r.sols.length > 1 ? `Schedule ${r.sols.indexOf(sol) + 1}` : 'Your week'}</h2><div class="small">${asOf}. Seats change by the minute, so confirm in ${live} before you register.</div></div><div class="big"><b>${wkCredits(sol, r)}</b><span>credits · ${wkDaysOn(sol).size} day${wkDaysOn(sol).size === 1 ? '' : 's'} on campus</span></div></div>
+     <div class="ohead"><div><h2 class="h2">${r.sols.length > 1 ? `Schedule ${r.sols.indexOf(sol) + 1}` : 'Your week'}</h2><div class="small">${asOf}</div></div><div class="big"><b>${wkCredits(sol, r)}</b><span>credits · ${wkDaysOn(sol).size} day${wkDaysOn(sol).size === 1 ? '' : 's'} on campus</span></div></div>
      ${wkCalHTML(sol, r.courses)}
      ${online.length ? `<p class="small" style="margin:0"><b>No set meeting time:</b> ${online.map(o => esc(o.code)).join(', ')} (online)</p>` : ''}
      <div class="wklist">${wkRowsHTML(sol, r)}${wkHoldersHTML()}</div>
-     <div class="acts"><button class="btn primary" id="wkCRN">Copy my CRNs</button><button class="btn soft" id="wkIcs">Download my class schedule</button><a class="btn soft" href="${C.scheduleUrl}" target="_blank" rel="noopener">Check seats in the Class Schedule ↗</a></div>
+     <div class="acts"><button class="btn primary" id="wkCRN">Copy my CRNs</button><button class="btn soft" id="wkIcs">Download calendar (.ics)</button><a class="btn soft" href="${C.scheduleUrl}" target="_blank" rel="noopener">Check seats in PSU’s Class Schedule ↗</a></div>
      ${wkIcsNote()}
-     <p class="small" style="margin:0">CampusPath doesn’t show buildings or rooms: PSU’s public class search doesn’t list them. Full and waitlisted sections are only used when nothing open fits. <b>Download my class schedule</b> saves a calendar file (.ics) for Weekview, Google Calendar or Apple Calendar.</p></div>`
+     <p class="small" style="margin:0">CampusPath doesn’t show buildings or rooms: PSU’s Class Schedule doesn’t list them. Full and waitlisted sections are only used when nothing open fits.</p></div>`
     : r.pick.length || r.left.length ? `<div class="card"><h2 class="h2">No schedule fits yet</h2><p class="small" style="margin:0">Every class with section times runs into your can’t-do times. See the decisions above.</p></div>` : '';
   return `<section class="wrap">${head}${wkSeatNote(r.term)}${tqTuneCard()}${gapNotes()}${staleNote()}${dataNote}${otherNote}${weekChangesNote()}${asks}
    ${calCard || ''}
    ${tqFootNote(r)}
-   <p class="disclaim">A schedule draft from PSU’s public Class Schedule snapshot. CampusPath can’t register you; do that in myPSU. Your DARS and advisor have the final word.</p></section>`;
+   <p class="disclaim">CampusPath can’t register you; do that in myPSU.</p></section>`;
 }
 function bindWeek() {
   $('#wkBack').onclick = () => go(4);

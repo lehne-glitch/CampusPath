@@ -167,7 +167,7 @@ function gpaRulesCard() {
     <li><b>Transfer grades:</b> the Bulletin says cumulative GPAs “include all credits and points earned at PSU” but doesn’t say outright that transfer grades are left out. CampusPath counts PSU grades only; confirm with your advisor if it matters.</li>
     <li><b>Standing and graduation:</b> below a 2.00 cumulative PSU GPA means <a href="${GPA_RULES.standingUrl}" target="_blank" rel="noopener">academic warning ↗</a>; graduating needs a 2.00 on all PSU work and 2.00 in your major, and some majors ask for more (<a href="${GPA_RULES.degreeUrl}" target="_blank" rel="noopener">degree requirements ↗</a>).</li>
    </ul>
-   <p class="small" style="margin:8px 0 0">This is an estimate. PSU’s Office of the Registrar computes your official GPA; your DARS and advisor have the final word.</p></div>`;
+   <p class="small" style="margin:8px 0 0">This is an estimate. PSU’s Office of the Registrar computes your official GPA.</p></div>`;
 }
 // typing updates the results without redrawing the inputs; adding, removing or switching redraws the page
 function gpaRefresh() { const b = gpaBase(), o = $('#gOut'), n = $('#gNeed'), w = $('#gNow'), l = $('#gLeft'); if (o) o.innerHTML = gpaOut(b); if (n) n.innerHTML = gpaTarget(gpaTerm(b)); if (w) w.innerHTML = gpaNow(); if (l) l.placeholder = gpaTerm(b).open || ''; }
