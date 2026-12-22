@@ -95,7 +95,7 @@ function exploreMap(m) {
 }
 function exploreCourse(codes) {
   const list = codes.map(c => course(c) || course(c + 'Z')).filter(Boolean); if (!list.length) { toast('PSU’s Bulletin doesn’t list that class'); return; }
-  openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px Inter,sans-serif">${list.length > 1 ? 'Classes' : esc(list[0].code)}</h2><button class="x" data-close aria-label="Close">✕</button></div>
+  openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px "Open Sans",sans-serif">${list.length > 1 ? 'Classes' : esc(list[0].code)}</h2><button class="x" data-close aria-label="Close">✕</button></div>
    ${list.map(c => `<div class="blk"><div class="cap">${esc(c.code)} · ${c.min === c.max ? c.cr : c.min + '–' + c.max} credits</div><b class="h3">${esc(c.t)}</b><p>${esc(c.d || 'No description in the Bulletin.')}</p>${c.preText ? `<p class="small">Prerequisite: ${esc(c.preText)}</p>` : ''}${matesOf(c.code).length ? `<p class="small">Taken with: ${matesOf(c.code).slice(0, 3).map(esc).join(' or ')}</p>` : ''}${seasonsLabel(c.code) ? `<p class="small">Usually offered: ${seasonsLabel(c.code)}</p>` : ''}</div>${typeof ccnBlock === 'function' ? ccnBlock(c.code) : ''}`).join('')}
    <div class="src">From PSU’s 2026–27 Bulletin and Course Projections Guide.</div>`);
 }

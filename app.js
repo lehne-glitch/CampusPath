@@ -1059,7 +1059,7 @@ Bachelor of Arts - BA: Management &amp; Leadership
 Prepared On 11/10/2026  Program BA-MAL  Catalog Year Fall 2026
 Earned: 40.00 Credits   In-Progress: 16.00 Credits   Needs: 124.00 Credits
 Fa25 WR 121Z PA5 4.00 A COMPOSITION I">${esc(S.raw)}</textarea>
-  <label class="drop ${S.pasteTab === 'file' ? '' : 'hidden'}" id="drop"><input type="file" id="file" accept=".pdf,.txt,.htm,.html" hidden><span style="font-size:22px">⇪</span><b>Drop your DARS PDF here</b><span>In DARS choose Print → Save as PDF · PDF, HTML or text</span></label>
+  <label class="drop ${S.pasteTab === 'file' ? '' : 'hidden'}" id="drop"><input type="file" id="file" accept=".pdf,.txt,.htm,.html" hidden><span style="font-size:24px">⇪</span><b>Drop your DARS PDF here</b><span>In DARS choose Print → Save as PDF · PDF, HTML or text</span></label>
   <div class="row" style="justify-content:flex-end"><button class="btn primary" id="analyze">Continue</button></div>
  </div>
  <div class="msg" id="msg"></div>
@@ -1299,7 +1299,7 @@ function editCard(k) {
   if (k === 'classes') { title = 'Classes taken'; body = `<label><span class="cap">Completed (one course code per line)</span><textarea id="f1">${P.completed.filter(r => r.code).map(r => r.code).join('\n')}</textarea></label><label><span class="cap">In progress</span><textarea id="f2" style="min-height:70px">${P.inProgress.filter(r => r.code).map(r => r.code).join('\n')}</textarea></label><p class="small">Changes here affect prerequisites only — requirement lists still come from your DARS.</p>`; }
   if (k === 'year') { title = 'Current year'; body = `<label><span class="cap">Class standing</span><select id="f1">${YEARS.map((y, i) => opt(i, y, i === P.year)).join('')}</select></label>`; }
   if (k === 'term') { const nt = P.nextTerm || { season: '', year: '' }; title = 'Next term'; body = `<label><span class="cap">Term</span><select id="f1">${['Fall', 'Winter', 'Spring', 'Summer'].map(s => opt(s, s, s === nt.season)).join('')}</select></label><label><span class="cap">Year</span><input id="f2" type="number" min="2020" max="2040" value="${nt.year}"></label>`; }
-  openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px Inter,sans-serif">${title}</h2><button class="x" data-close aria-label="Close">✕</button></div><div class="form">${body}</div><div class="acts"><button class="btn primary" id="saveEdit">Save</button><button class="btn ghost" data-close>Cancel</button></div>`);
+  openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px "Open Sans",sans-serif">${title}</h2><button class="x" data-close aria-label="Close">✕</button></div><div class="form">${body}</div><div class="acts"><button class="btn primary" id="saveEdit">Save</button><button class="btn ghost" data-close>Cancel</button></div>`);
   $('#saveEdit').onclick = () => {
     if (k === 'school') { P.campus = $('#f1').value; P.found.campusGuessed = false; }
     if (k === 'program') {
@@ -1509,7 +1509,7 @@ bind[3] = () => {
   const no = $('#nowOnly'); if (no) no.onchange = () => setNow(no.checked);
   const nb = $('#nowOnlyBtn'); if (nb) nb.onclick = () => setNow(!S.nowOnly);
   const save = $('#save'); if (save) save.onclick = () => { try { const all = JSON.parse(localStorage.getItem('cp-plans') || '[]'); all.unshift({ at: new Date().toISOString(), text: planText() }); localStorage.setItem('cp-plans', JSON.stringify(all.slice(0, 10))); toast('Plan saved in this browser'); } catch (e) { toast('Couldn’t save — try Copy as text'); } };
-  const copy = $('#copy'); if (copy) copy.onclick = async () => { try { await navigator.clipboard.writeText(planText()); toast('Copied to clipboard'); } catch (e) { openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px Inter">Copy your plan</h2><button class="x" data-close>✕</button></div><div class="form"><textarea readonly style="min-height:220px">${esc(planText())}</textarea></div>`); } };
+  const copy = $('#copy'); if (copy) copy.onclick = async () => { try { await navigator.clipboard.writeText(planText()); toast('Copied to clipboard'); } catch (e) { openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px "Open Sans",sans-serif">Copy your plan</h2><button class="x" data-close>✕</button></div><div class="form"><textarea readonly style="min-height:220px">${esc(planText())}</textarea></div>`); } };
 };
 
 /* ---------- D · Course detail (catalog) ---------- */
@@ -1575,7 +1575,7 @@ function instructorsBlock(code) {
   const names = [...new Set(keys.flatMap(k => sch.courses[k].f || []))];
   if (!names.length) return `<div class="blk"><div class="cap">Who’s teaching ${termName(P.nextTerm)}</div><p class="small" style="margin:0">The Class Schedule doesn’t list an instructor yet. Instructors are often posted as “TBA” until closer to the term.</p><div class="acts">${coursicle}</div></div>`;
   return `<div class="blk"><div class="cap">Who’s teaching ${termName(P.nextTerm)}</div>
-   ${names.slice(0, 8).map(nm => `<div class="srow"><span>${esc(nm)}</span>${C.rmpSchoolId ? `<a class="link" style="font-size:13px" href="https://www.ratemyprofessors.com/search/professors/${C.rmpSchoolId}?q=${encodeURIComponent(nm)}" target="_blank" rel="noopener">Rate My Professors ↗</a>` : ''}</div>`).join('')}
+   ${names.slice(0, 8).map(nm => `<div class="srow"><span>${esc(nm)}</span>${C.rmpSchoolId ? `<a class="link" style="font-size:14px" href="https://www.ratemyprofessors.com/search/professors/${C.rmpSchoolId}?q=${encodeURIComponent(nm)}" target="_blank" rel="noopener">Rate My Professors ↗</a>` : ''}</div>`).join('')}
    ${names.length > 8 ? `<p class="small" style="margin:0">+${names.length - 8} more in the Class Schedule.</p>` : ''}
    <div class="acts">${coursicle}</div>${note}</div>`;
 }
@@ -1615,7 +1615,7 @@ function openModal(html) {
 }
 // the short note after a set of questions: no review screen, every answer can be changed later in Settings
 function settingsNote(title, text) {
-  openModal(`<div class="mhead"><h2 style="margin:0;font:800 22px/28px Inter,sans-serif">${esc(title)}</h2><button class="x" data-close aria-label="Close">✕</button></div><p style="margin:0">${esc(text)}</p><div class="snav"><button class="tlink" id="noteSettings">Open Settings</button><button class="btn primary" data-close>Got it</button></div>`);
+  openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/28px "Open Sans",sans-serif">${esc(title)}</h2><button class="x" data-close aria-label="Close">✕</button></div><p style="margin:0">${esc(text)}</p><div class="snav"><button class="tlink" id="noteSettings">Open Settings</button><button class="btn primary" data-close>Got it</button></div>`);
   const o = $('#noteSettings'); if (o) o.onclick = () => { closeModal(); go(2); };
 }
 function closeModal() { $('#modalRoot').innerHTML = ''; lastFocus && lastFocus.focus && lastFocus.focus(); }

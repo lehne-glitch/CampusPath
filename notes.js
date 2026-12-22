@@ -286,7 +286,7 @@ function advMailHref(to) {
 async function copyAdvising() {
   const text = advisingText();
   try { await navigator.clipboard.writeText(text); toast('Copied. Paste it into an email or your advising notes'); }
-  catch (e) { openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px Inter,sans-serif">Copy as text</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="small" style="margin:0">Your browser didn’t allow copying here. Select the text below and copy it.</p><div class="form"><textarea readonly style="min-height:300px" aria-label="Plan as text">${esc(text)}</textarea></div>`); }
+  catch (e) { openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px "Open Sans",sans-serif">Copy as text</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="small" style="margin:0">Your browser didn’t allow copying here. Select the text below and copy it.</p><div class="form"><textarea readonly style="min-height:300px" aria-label="Plan as text">${esc(text)}</textarea></div>`); }
 }
 /* ---------- the PDF: US Letter, built in the page (pdf.js) ----------
    The Claude artifact viewer runs pages in a sandbox that blocks the browser's print window and ordinary

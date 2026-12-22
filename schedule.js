@@ -506,7 +506,7 @@ function bindWeek() {
   document.querySelectorAll('#view [data-course]').forEach(b => b.onclick = () => courseModal(b.dataset.course));
   const sv = $('#wkSaveT'); if (sv) sv.onclick = wkSave;
   const crn = $('#wkCRN'); if (crn) crn.onclick = async () => { const r = W.memo, sol = r.sols[Math.min(W.sel, r.sols.length - 1)], txt = wkCRNs(sol).join(', ');
-    try { await navigator.clipboard.writeText(txt); toast(`Copied: ${txt}`); } catch (e) { openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px Inter,sans-serif">My CRNs</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="small" style="margin:0">Select and copy them into myPSU’s registration.</p><div class="form"><textarea readonly aria-label="CRNs">${esc(txt)}</textarea></div>`); } };
+    try { await navigator.clipboard.writeText(txt); toast(`Copied: ${txt}`); } catch (e) { openModal(`<div class="mhead"><h2 style="margin:0;font:800 24px/30px "Open Sans",sans-serif">My CRNs</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="small" style="margin:0">Select and copy them into myPSU’s registration.</p><div class="form"><textarea readonly aria-label="CRNs">${esc(txt)}</textarea></div>`); } };
   const ics = $('#wkIcs'); if (ics) ics.onclick = saveWeekIcs;
 }
 // drag to paint: one stroke sets every cell it crosses to the chosen mark (or clears it when starting on that mark)
