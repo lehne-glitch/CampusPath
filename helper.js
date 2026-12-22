@@ -218,10 +218,14 @@ function pendingNote() {
 
 /* ---------- the chat box ---------- */
 function say(html, opts) { H.log.push({ html, opts: opts || [] }); drawHelper(); }
+// the floating button folds to its icon while you scroll down through content, and opens again when you scroll up
+let hLastY = 0;
+addEventListener('scroll', () => { const y = scrollY, c = y > 240 && y > hLastY; hLastY = y; if (c === !!H.compact) return; H.compact = c;
+  const b = typeof document.getElementById === 'function' && document.getElementById('hOpen'); if (b) b.classList.toggle('compact', c); }, { passive: true });
 function drawHelper() {
   const root = $('#helperRoot'); if (!root) return;
   if (!S.profile || S.step < 2 || S.hub || X.on) { H.open = false; root.innerHTML = ''; return; }
-  if (!H.open) { root.innerHTML = `<button class="hbtn" id="hOpen">${ic('chat')}<span class="hbtxt">Something to add?</span></button>`; const b = $('#hOpen'); if (b) b.onclick = () => { H.open = true; if (!H.log.length) H.log.push({ html: '<p>Tell me something your DARS doesn’t know, like “I already finished my language requirement” or “I’m taking Fall 2028 off.”</p><p>I’m a set list of rules, not an AI. What you type stays on this page and isn’t saved.</p>', opts: helperStarts() }); drawHelper(); const i = $('#hText'); if (i) i.focus(); }; return; }
+  if (!H.open) { root.innerHTML = `<button class="hbtn${H.compact ? ' compact' : ''}" id="hOpen" aria-label="Something to add?">${ic('chat')}<span class="hbtxt" aria-hidden="true">Something to add?</span></button>`; const b = $('#hOpen'); if (b) b.onclick = () => { H.open = true; if (!H.log.length) H.log.push({ html: '<p>Tell me something your DARS doesn’t know, like “I already finished my language requirement” or “I’m taking Fall 2028 off.”</p><p>I’m a set list of rules, not an AI. What you type stays on this page and isn’t saved.</p>', opts: helperStarts() }); drawHelper(); const i = $('#hText'); if (i) i.focus(); }; return; }
   const last = H.log.length - 1;
   root.innerHTML = `<section class="hpanel" role="dialog" aria-label="CampusPath helper"><div class="hhead"><b class="h3">Tell CampusPath something</b><span class="hfb">${feedbackHref() ? `<a class="tlink" href="${esc(feedbackHref())}" id="hFeedback">Email feedback</a>` : ''}<button class="x" id="hClose" aria-label="Close helper">✕</button></span></div>
    <div class="hlog" id="hLog" aria-live="polite">${H.log.map((m, i) => `<div class="hm ${m.me ? 'me' : ''}">${m.me ? esc(m.html) : m.html}</div>${i === last && m.opts && m.opts.length ? `<div class="hopts">${m.opts.map(([l], j) => `<button data-hopt="${j}">${esc(l)}</button>`).join('')}</div>` : ''}`).join('')}</div>

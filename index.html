@@ -487,6 +487,49 @@ a.hcard:hover{text-decoration:none;border-color:var(--purple);background:var(--p
 .note[style*="warning-bg"]>span:first-child,.advisor>span:first-child{color:var(--warning)}.note[style*="danger-bg"]>span:first-child{color:var(--danger)}
 .mb .ic,.nmark .ic{width:12px;height:12px;vertical-align:-2px}.navset .ic{width:16px;height:16px}
 .hbtn{display:inline-flex;align-items:center;gap:8px}.hbtn .ic{width:18px;height:18px}
+/* ===== Comfort layer: pop-up rows keep their height, phones get finger-sized controls ===== */
+/* (1) the setup pop-up scrolls; its rows never squeeze (the preview bar shrank to 20 px on a 734 px screen) */
+.qsheet>*{flex-shrink:0}
+/* (5) the smallest map text: class titles under codes, and the "est." credit hint */
+.mt small{font-size:12px;line-height:16px}
+/* (7) messages sit above the "Something to add?" button; that button folds to its icon while you scroll down */
+.toast{bottom:84px;max-width:calc(100% - 32px);text-align:center}
+.hbtn .hbtxt{transition:max-width .2s ease,opacity .2s ease;max-width:200px;overflow:hidden;white-space:nowrap}
+.hbtn.compact{padding:13px;gap:0}.hbtn.compact .hbtxt{max-width:0;opacity:0}
+@media (max-width:600px){
+ /* (4) 44 px targets for fingers; links inside sentences keep their size */
+ .btn,.pill,.qpill,.otab,.mopen,.mhold,.mitem,.ctl,.sinput,select,input[type=number],label.check,#view summary,.nav a,.navset,.logo,.acts .tlink,.nextsteps .tlink,.tlinks .tlink,.mweek{min-height:44px}
+ .nav a,.navset,.logo,.acts .tlink,.nextsteps .tlink,.tlinks .tlink{display:inline-flex;align-items:center}
+ label.check{display:flex;align-items:center}
+ .mnbtn{min-width:44px;min-height:44px}
+ /* (6) next steps: the hint sits under its link */
+ ol.nextsteps{flex-direction:column;gap:10px}
+ ol.nextsteps li{display:grid;grid-template-columns:22px 1fr;column-gap:10px;align-items:center}
+ ol.nextsteps li::before{grid-row:1 / span 2}ol.nextsteps li .small{grid-column:2;margin-top:-10px}
+}
+/* ===== Motion (8): quick, quiet feedback; prefers-reduced-motion turns it all off ===== */
+.btn,.pill,.qpill,.otab,.nav a,.navset,.mitem,.mopen,.mhold,.tlink,.statbtn,.chip,.hbtn{transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease,transform .12s ease}
+.btn:active:not(:disabled),.pill:active,.qpill:active,.otab:active,.hbtn:active,.statbtn:active:not(:disabled){transform:translateY(1px)}
+.pill:hover:not(.on){background:var(--brand-tint);color:var(--brand-strong)}.btn.soft:hover{background:#e3ebd0}.otab:hover:not(.on){border-color:var(--brand)}
+.mitem:hover{box-shadow:0 2px 8px rgba(20,30,20,.10)}.mopen:hover,.mhold:hover{border-color:var(--brand);background:var(--brand-tint)}
+@keyframes cpRise{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes cpPop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes cpFade{from{opacity:0}to{opacity:1}}
+@keyframes cpSettle{0%{transform:scale(.97);box-shadow:0 0 0 3px var(--brand)}100%{transform:none;box-shadow:0 0 0 0 transparent}}
+.toast{animation:cpRise .2s ease-out}.scrim{animation:cpFade .15s ease-out}.scrim .modal{animation:cpPop .2s ease-out}.mitem.settle{animation:cpSettle .45s ease-out}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* ===== First screen (9, 10): try the sample beside Continue; the paste box reads as empty ===== */
+.firstacts{gap:10px;flex-wrap:wrap}.samplemsg{margin:0}.samplemsg .chip{margin-right:6px}
+#darsText::placeholder{font-family:"Open Sans",sans-serif;font-size:14px;color:var(--muted)}
+/* ===== Advisor send box (12): three numbered rows, each a label, its buttons and one line of help ===== */
+.advsteps{list-style:none;padding-left:0;counter-reset:adv;gap:0}
+.advsteps li{counter-increment:adv;grid-template-columns:28px 104px minmax(0,1fr);padding:14px 0;border-top:1px solid var(--border)}
+.advsteps li:first-child{border-top:0}
+.advsteps li::before{content:counter(adv);grid-column:1;grid-row:1 / span 2;align-self:start;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--brand-strong);color:#fff;font:700 12px/1 "Open Sans",sans-serif}
+.advsteps li>b{grid-column:2}.advsteps .acts,.advsteps .small{grid-column:3}
+@media (max-width:600px){.advsteps li{grid-template-columns:28px minmax(0,1fr)}.advsteps li>b,.advsteps .acts,.advsteps .small{grid-column:2}}
+/* ===== Logo (13): the dashed "LOGO" box stays hidden until there's a real mark ===== */
+.logoph{display:none!important}
 /* ===== Declutter + theme layer ===== */
 html,body{background:var(--surface-page);font-family:"Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 .glows{display:none}

@@ -515,7 +515,8 @@ function fourPopup() {
 }
 
 /* ---------- moving a class: straight in when it fits, a warning when it doesn't ---------- */
-function applyMove(id, key) { const it = MAP.byId.get(id); if (it.holder) { const h = M.holders.find(x => x.id === id); if (h) h.term = key; return; } for (const d of it.mates) { const x = MAP.byId.get(d); if (x.kind === 'added') M.added.find(a => `add:${a.code}` === d).term = key; else if (!x.reg) M.moves[d] = key; } if (it.kind === 'added') M.added.find(a => `add:${a.code}` === id).term = key; else M.moves[id] = key; }
+let settleId = null;                                                        // the class just dropped: it settles into its new term once
+function applyMove(id, key) { settleId = id; const it = MAP.byId.get(id); if (it.holder) { const h = M.holders.find(x => x.id === id); if (h) h.term = key; return; } for (const d of it.mates) { const x = MAP.byId.get(d); if (x.kind === 'added') M.added.find(a => `add:${a.code}` === d).term = key; else if (!x.reg) M.moves[d] = key; } if (it.kind === 'added') M.added.find(a => `add:${a.code}` === id).term = key; else M.moves[id] = key; }
 /* ---------- moving a registered class: the student has to drop it in myPSU first ---------- */
 function unregMove(id, k) {
   const it = MAP.byId.get(id), key = tKey(MAP.terms[k]), code = it.rcode; if (!code || it.fixed === key) return;
@@ -671,6 +672,7 @@ function mapAddModal(termKey) {
   document.querySelectorAll('[data-holdterm]').forEach(b => b.onclick = () => holderModal(b.dataset.holdterm));
   const me = $('#mEvening'); if (me) me.onclick = () => eveningCheck();     // later terms: past patterns and projections (schedule.js)
   const mw = $('#mWeek'); if (mw) mw.onclick = () => go(3, false, true);
+  if (settleId) { const el = document.querySelector(`.mitem[data-mid="${CSS.escape(settleId)}"]`); if (el) el.classList.add('settle'); settleId = null; }
   // "show me": each click goes to the next class still to choose (open or suggested), top to bottom, then starts over
   let nextOpen = 0;
   document.querySelectorAll('[data-jumpopen]').forEach(b => b.onclick = () => {

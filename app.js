@@ -1053,17 +1053,12 @@ function viewUpload() {
  <p class="small" style="margin:0;font-size:14px">Paste or upload your degree audit. <span class="infoi" tabindex="0" aria-label="More about importing">i<span class="tip">Start with the DARS for your major. Have a minor or second major? Setup asks for it next. Name, student ID and email lines are skipped, and nothing is uploaded.</span></span></p>
  <div class="card paste">
   <div class="tabs" role="tablist"><button role="tab" data-tab="paste" class="${S.pasteTab === 'paste' ? 'on' : ''}">Paste text</button><button role="tab" data-tab="file" class="${S.pasteTab === 'file' ? 'on' : ''}">Upload file</button></div>
-  <textarea id="darsText" class="${S.pasteTab === 'paste' ? '' : 'hidden'}" spellcheck="false" aria-label="DARS report text" placeholder="Open DARS → My Audit → Audit Results, press Ctrl+A, Ctrl+C, and paste here.
-
-Bachelor of Arts - BA: Management &amp; Leadership
-Prepared On 11/10/2026  Program BA-MAL  Catalog Year Fall 2026
-Earned: 40.00 Credits   In-Progress: 16.00 Credits   Needs: 124.00 Credits
-Fa25 WR 121Z PA5 4.00 A COMPOSITION I">${esc(S.raw)}</textarea>
+  <textarea id="darsText" class="${S.pasteTab === 'paste' ? '' : 'hidden'}" spellcheck="false" aria-label="DARS report text" placeholder="Paste your whole DARS here (in DARS: My Audit → Audit Results, Ctrl+A, Ctrl+C)">${esc(S.raw)}</textarea>
   <label class="drop ${S.pasteTab === 'file' ? '' : 'hidden'}" id="drop"><input type="file" id="file" accept=".pdf,.txt,.htm,.html" hidden><span style="font-size:24px">⇪</span><b>Drop your DARS PDF here</b><span>In DARS choose Print → Save as PDF · PDF, HTML or text</span></label>
-  <div class="row" style="justify-content:flex-end"><button class="btn primary" id="analyze">Continue</button></div>
+  <div class="msg" id="msg"></div>
+  <div class="row firstacts" style="justify-content:flex-end"><button class="btn soft" id="sample">Try a sample DARS</button><button class="btn primary" id="analyze">Continue</button></div>
  </div>
- <div class="msg" id="msg"></div>
- <p class="tlinks"><button class="tlink" id="sample">Try a sample DARS</button><button class="tlink" id="explore">Explore majors without a DARS</button></p>
+ <p class="tlinks"><button class="tlink" id="explore">Explore majors without a DARS</button></p>
 </section>`;
 }
 async function readFile(f) {
@@ -1151,7 +1146,7 @@ function bindPlanTerm() { const s = $('#planTerm'); if (s) s.onchange = () => { 
 bind[1] = () => {
   if (typeof X === 'object' && X.on) { bindExplore(); return; }
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { const ta = $('#darsText'); if (ta) S.raw = ta.value; S.pasteTab = b.dataset.tab; render(); });
-  $('#sample').onclick = () => { S.pasteTab = 'paste'; S.raw = SAMPLE; render(); $('#darsText').scrollTop = 0; $('#msg').innerHTML = `<div class="card small">${chip('Sample loaded', 'ok')} This is a made-up student’s DARS. Choose <b>Continue</b> to see how CampusPath works.</div>`; };
+  $('#sample').onclick = () => { S.pasteTab = 'paste'; S.raw = SAMPLE; render(); $('#darsText').scrollTop = 0; $('#msg').innerHTML = `<p class="small samplemsg">${chip('Sample loaded', 'ok')} This is a made-up student’s DARS. Choose <b>Continue</b> to see how CampusPath works.</p>`; $('#analyze').focus(); };
   $('#explore').onclick = () => { const ta = $('#darsText'); if (ta) S.raw = ta.value; openExplore(); };
   $('#analyze').onclick = () => analyze();
   const bk = $('#backTo'); if (bk) bk.onclick = () => { S.raw = ''; go(S.backStep || 2); };
