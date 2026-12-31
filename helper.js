@@ -51,6 +51,7 @@ function requestModal() {
     <div class="acts"><button class="btn primary" type="submit" id="rqSend">Send</button></div>
    </form>`);
   const form = $('#rqForm'), text = $('#rqText'), site = $('#rqSite'), msg = $('#rqMsg'), send = $('#rqSend'), page = pageName();
+  text.focus();   // ready to type; openModal lands on the close button
   const tell = (t, bad) => { if (!form.isConnected) return toast(t); msg.className = bad ? 'serr' : ''; msg.textContent = t; };   // closed while sending: a toast says how it went
   form.onsubmit = async e => {
     e.preventDefault();
