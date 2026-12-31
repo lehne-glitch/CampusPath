@@ -31,7 +31,7 @@ const helperReset = () => { H.log = []; H.ask = null; };
 /* ---------- "Request a feature": sent to the owner's private sheet (tools/feature-requests/) ---------- */
 // The public Apps Script address. The same deliberate exception as FEEDBACK.to: browser code can't load config.js.
 // While it's empty, the button isn't drawn.
-const REQUESTS = { url: '' };
+const REQUESTS = { url: 'https://script.google.com/macros/s/AKfycbxgsZvVEsGandc_1GS1p2LYQWOPD4v5XFU6U7DJPhVwbcHXzH5T_c3PLeG7QBhLcFE/exec' };
 const pageName = () => S.week ? 'Next term' : S.step === 4 && S.advising ? 'Advisor' : ({ 1: 'Import DARS', 2: 'Settings', 3: 'Next term', 4: 'Graduation Map' })[S.step] || 'Home';
 async function sendRequest(body) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
