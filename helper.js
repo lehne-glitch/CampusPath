@@ -1,8 +1,9 @@
 /* =====================================================================
    HELPER — a chat-style box for things the DARS can't say
    Built in, no AI: it recognizes set situations, asks before it changes
-   anything, and says so when it doesn't understand. Nothing typed here is
-   sent anywhere or saved. A requirement the student says they've met is
+   anything, and says so when it doesn't understand. Nothing typed in the
+   chat is sent anywhere or saved ("Request a feature" is a separate box that
+   says it sends). A requirement the student says they've met is
    taken out of the plan but listed as PENDING until a new DARS shows it,
    with PSU's official steps. Every change can be undone.
    ===================================================================== */
@@ -18,20 +19,51 @@ const HL = {
 };
 const hl = k => `<a href="${HL[k][1]}" target="_blank" rel="noopener">${HL[k][0]} ↗</a>`;
 const H = { open: false, log: [], ask: null };
-/* Feedback by email: the helper's “Email feedback” and the Advisor page's “Did your advisor agree?” open the
-   student's own email app with a subject and a short starter; nothing is sent or stored by CampusPath, and the
-   DARS is never put in the email. */
+/* The Advisor page's “Did your advisor agree?” opens the student's own email app with a subject and a short
+   starter; nothing is sent or stored by CampusPath, and the DARS is never put in the email. */
 // The address lives here, not in pipeline/config.js: a deliberate exception, because browser code can't load config.js.
-const FEEDBACK = { to: 'campuspath@gmail.com', subject: 'CampusPath feedback' };
+const FEEDBACK = { to: 'campuspath@gmail.com' };
 const mailHref = (to, subject, body) => `mailto:${encodeURIComponent(to).replace(/%40/g, '@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-function feedbackHref() {
-  const where = S.week ? 'Next term' : S.step === 4 && S.advising ? 'Advisor' : ({ 1: 'Import DARS', 2: 'Settings', 3: 'Next term', 4: 'Graduation Map' })[S.step] || 'Home';
-  const body = `What happened, or what would help?\n\n\n(Page: ${where}. Please don’t paste your DARS or student ID.)`;
-  return mailHref(FEEDBACK.to, FEEDBACK.subject, body);
-}
 // the answer and an empty comment line, nothing else: no DARS, no plan
 const agreeHref = answer => mailHref(FEEDBACK.to, `Did my advisor agree? ${answer}`, `Answer: ${answer}\nComment: `);
 const helperReset = () => { H.log = []; H.ask = null; };
+
+/* ---------- "Request a feature": sent to the owner's private sheet (tools/feature-requests/) ---------- */
+// The public Apps Script address. The same deliberate exception as FEEDBACK.to: browser code can't load config.js.
+// While it's empty, the button isn't drawn.
+const REQUESTS = { url: '' };
+const pageName = () => S.week ? 'Next term' : S.step === 4 && S.advising ? 'Advisor' : ({ 1: 'Import DARS', 2: 'Settings', 3: 'Next term', 4: 'Graduation Map' })[S.step] || 'Home';
+async function sendRequest(body) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
+  try {
+    // text/plain: Apps Script can't answer the preflight that a JSON content type would trigger
+    const r = await fetch(REQUESTS.url, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: stop.signal });
+    return (await r.json()).ok === true;
+  } catch (e) { return false; } finally { clearTimeout(timer); }
+}
+function requestModal() {
+  openModal(`<div class="mhead"><h2>Request a feature</h2><button class="x" data-close aria-label="Close">✕</button></div>
+   <form class="phform" id="rqForm">
+    <label for="rqText"><b>What would you like CampusPath to do?</b><textarea class="ntext" id="rqText" maxlength="1000" rows="5" aria-describedby="rqHint"></textarea></label>
+    <p class="small" style="margin:0" id="rqHint">Sent to the CampusPath team with the name of the page you’re on. Please leave out your name, student ID and DARS.</p>
+    <div class="sr" aria-hidden="true"><input id="rqSite" name="website" tabindex="-1" autocomplete="off"></div>
+    <p style="margin:0" id="rqMsg" role="status"></p>
+    <div class="acts"><button class="btn primary" type="submit" id="rqSend">Send</button></div>
+   </form>`);
+  const form = $('#rqForm'), text = $('#rqText'), site = $('#rqSite'), msg = $('#rqMsg'), send = $('#rqSend'), page = pageName();
+  const tell = (t, bad) => { if (!form.isConnected) return toast(t); msg.className = bad ? 'serr' : ''; msg.textContent = t; };   // closed while sending: a toast says how it went
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (send.disabled) return;
+    const v = text.value.trim(); if (!v) { tell('Type the feature you’d like first.', true); text.focus(); return; }
+    send.disabled = text.readOnly = true; tell('Sending…');
+    const ok = await sendRequest({ text: v, page, website: site.value });
+    send.disabled = text.readOnly = false;
+    if (ok) text.value = '';
+    tell(ok ? 'Sent. Thank you for the idea.' : 'Your request was not sent. Please try again.', !ok);
+    send.focus();   // disabling it dropped the keyboard focus
+  };
+}
 
 /* ---------- what's left that a student could say they've met ---------- */
 function helperReqs() {
@@ -230,10 +262,11 @@ function drawHelper() {
   if (!S.profile || S.step < 2 || S.hub || X.on) { H.open = false; root.innerHTML = ''; return; }
   if (!H.open) { root.innerHTML = `<button class="hbtn${H.compact ? ' compact' : ''}" id="hOpen" aria-label="Something to add?">${ic('chat')}<span class="hbtxt" aria-hidden="true">Something to add?</span></button>`; const b = $('#hOpen'); if (b) b.onclick = () => { H.open = true; if (!H.log.length) H.log.push({ html: '<p>Tell me something your DARS doesn’t know, like “I already finished my language requirement” or “I’m taking Fall 2028 off.”</p><p>I’m a set list of rules, not an AI. What you type stays on this page and isn’t saved.</p>', opts: helperStarts() }); drawHelper(); const i = $('#hText'); if (i) i.focus(); }; return; }
   const last = H.log.length - 1;
-  root.innerHTML = `<section class="hpanel" role="dialog" aria-label="CampusPath helper"><div class="hhead"><b class="h3">Something to add?</b><span class="hfb"><a class="tlink" href="${esc(feedbackHref())}" id="hFeedback">Email feedback</a><button class="x" id="hClose" aria-label="Close helper">✕</button></span></div>
+  root.innerHTML = `<section class="hpanel" role="dialog" aria-label="CampusPath helper"><div class="hhead"><b class="h3">Something to add?</b><span class="hfb">${REQUESTS.url ? '<button class="tlink" id="hRequest">Request a feature</button>' : ''}<button class="x" id="hClose" aria-label="Close helper">✕</button></span></div>
    <div class="hlog" id="hLog" aria-live="polite">${H.log.map((m, i) => `<div class="hm ${m.me ? 'me' : ''}">${m.me ? esc(m.html) : m.html}</div>${i === last && m.opts && m.opts.length ? `<div class="hopts">${m.opts.map(([l], j) => `<button data-hopt="${j}">${esc(l)}</button>`).join('')}</div>` : ''}`).join('')}</div>
    <form class="hform" id="hForm"><input class="sinput" id="hText" autocomplete="off" maxlength="300" placeholder="Type here" aria-label="Message"><button class="btn primary" type="submit">Send</button></form></section>`;
   const log = $('#hLog'); if (log) log.scrollTop = log.scrollHeight;
+  const rq = $('#hRequest'); if (rq) rq.onclick = requestModal;
   const c = $('#hClose'); if (c) c.onclick = () => { H.open = false; drawHelper(); };
   document.querySelectorAll('[data-hopt]').forEach(b => b.onclick = () => { const o = H.log[last].opts[+b.dataset.hopt]; H.log.push({ me: true, html: o[0] }); o[1](); drawHelper(); const i = $('#hText'); if (i) i.focus(); });
   const f = $('#hForm'); if (f) f.onsubmit = e => { e.preventDefault(); const v = $('#hText').value.trim(); if (!v) return; H.log.push({ me: true, html: v }); helperAnswer(v); const i = $('#hText'); if (i) i.focus(); };

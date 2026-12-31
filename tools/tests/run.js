@@ -717,14 +717,10 @@ console.log('A registered class PSU processed as another course (fictional audit
   analyze(t, t.SAMPLE);
 }
 
-console.log('Feedback by email (helper) and the advisor-agreement ask');
+console.log('The advisor-agreement ask');
 { const run = js => vm.runInContext(js, t.__ctx);
   const mail = href => { const [to, q] = href.replace(/^mailto:/, '').split('?'), p = Object.fromEntries(q.split('&').map(kv => kv.split('=')).map(([k, v]) => [k, decodeURIComponent(v)])); return { to, ...p }; };
   run('Object.assign(M, M_BLANK())'); analyze(t, t.SAMPLE); run('buildMap()');
-  const where = (step, adv) => mail(run(`(() => { const k = [S.step, S.advising, S.week]; S.step = ${step}; S.advising = ${adv}; S.week = false; const h = feedbackHref(); [S.step, S.advising, S.week] = k; return h; })()`));
-  const fb = where(4, false), fbAdv = where(4, true);
-  check('“Email feedback” opens the student’s email app addressed to campuspath@gmail.com, with a subject and no DARS', fb.to === 'campuspath@gmail.com' && fb.subject === 'CampusPath feedback' && fb.body.includes('Please don’t paste your DARS') && !/Prepared|Student ID:/.test(fb.body), JSON.stringify(fb));
-  check('feedback from the Advisor page says “Advisor”; from the map it says “Graduation Map”', /Page: Advisor\./.test(fbAdv.body) && /Page: Graduation Map\./.test(fb.body), fbAdv.body);
   const adv = run('viewAdvising()'), card = (adv.match(/<div class="card[^"]*noprint" id="advAgree">([\s\S]*?)<\/div>/) || [, ''])[1];
   const links = [...card.matchAll(/<a class="tlink" href="([^"]+)">([^<]+)<\/a>/g)].map(m => ({ label: m[2], ...mail(m[1].replace(/&amp;/g, '&')) }));
   check('the Advisor page asks “Did your advisor agree?” with Yes / Mostly / No email links and the address as plain text (screen only)', /Did your advisor agree\?/.test(card) && links.map(l => l.label).join('/') === 'Yes/Mostly/No' && links.every(l => l.to === 'campuspath@gmail.com') && card.replace(/<[^>]*>/g, '').includes('campuspath@gmail.com'), card);
@@ -912,5 +908,115 @@ console.log('Design rules: one typeface, a type scale, three corner sizes, five 
   run('Object.assign(M, M_BLANK())');
 }
 
-console.log(`\n${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+// "Request a feature" in the helper: drawn, opened and sent through a small fake page, with a fake network
+async function featureRequestTests() {
+  console.log('Request a feature (helper box)');
+  const t = load(), ctx = t.__ctx, run = js => vm.runInContext(js, ctx), URL_SET = 'https://script.example/exec';
+  let els = {}, posts = [], toasts = [], stored = 0, respond = null, timers = [];
+  const root = id => { let html = ''; const own = {};
+    return { get innerHTML() { return html; }, set innerHTML(v) { html = v; for (const k in own) { own[k].isConnected = false; delete els['#' + k]; delete own[k]; }
+      for (const m of v.matchAll(/<\w+[^>]*? id="([^"]+)"[^>]*>/g)) els['#' + m[1]] = own[m[1]] = { isConnected: true, value: '', disabled: false, readOnly: false, textContent: '', className: '', focus() {} }; } }; };
+  const helper = root(), modal = root();
+  ctx.document.querySelector = s => s === '#helperRoot' ? helper : s === '#modalRoot' ? modal : els[s] || null;
+  ctx.localStorage = ctx.sessionStorage = { getItem: () => null, setItem() { stored++; } };
+  ctx.AbortController = AbortController;
+  ctx.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; }; ctx.clearTimeout = () => {};
+  ctx.fetch = (url, opt) => { posts.push({ url, opt, body: JSON.parse(opt.body) }); return respond(opt); };
+  ctx.__toast = m => toasts.push(m); run('toast = __toast');
+  const reply = body => async () => ({ json: async () => JSON.parse(body) });
+  const open = (step, advising) => { run(`S.step = ${step}; S.advising = ${advising}; S.week = false; S.hub = false; X.on = false; H.open = true; drawHelper()`); els['#hRequest'].onclick(); };
+  const send = text => { els['#rqText'].value = text; return els['#rqForm'].onsubmit({ preventDefault() {} }); };
+  const msg = () => els['#rqMsg'].textContent, said = /not sent.*try again/i;
+  run('Object.assign(M, M_BLANK())'); analyze(t, t.SAMPLE); run('buildMap()');
+
+  run(`REQUESTS.url = ''; S.step = 4; S.hub = false; H.open = true; drawHelper()`);
+  check('with no address set, the helper has no “Request a feature” button', /id="hClose"/.test(helper.innerHTML) && !/Request a feature/.test(helper.innerHTML));
+  run(`REQUESTS.url = '${URL_SET}'; drawHelper()`);
+  check('with an address set, the helper has the button', /<button[^>]*id="hRequest"[^>]*>Request a feature<\/button>/.test(helper.innerHTML));
+  const ui = ['index.html', ...fs.readdirSync(ROOT).filter(f => f.endsWith('.js'))].filter(f => /email feedback/i.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+  check('“Email feedback” is gone from the whole app', !/email feedback|mailto:/i.test(helper.innerHTML) && !ui.length, ui.join());
+
+  open(4, false);
+  const box = modal.innerHTML, visible = [...box.matchAll(/<(?:input|textarea|select)[^>]*>/g)].map(m => m[0]).filter(x => !/tabindex="-1"/.test(x));
+  check('the box has a heading, one labelled field (1000 characters), the privacy line and Send', /<h2>Request a feature<\/h2>/.test(box) && visible.length === 1 && /maxlength="1000"/.test(visible[0]) && /<label for="rqText">/.test(box) && box.includes('Sent to the CampusPath team with the name of the page you’re on. Please leave out your name, student ID and DARS.') && /type="submit"[^>]*>Send</.test(box), visible.join());
+  check('the bot trap is hidden from screen readers and the Tab key', /<div class="sr" aria-hidden="true"><input[^>]*name="website"[^>]*tabindex="-1"/.test(box));
+
+  respond = reply('{"ok":true}');
+  await send('   \n ');
+  check('an empty request isn’t sent, and says so', posts.length === 0 && msg().length > 0);
+  let going = send('  Dark mode, please  ');
+  check('Send is off while a request is on its way', els['#rqSend'].disabled === true);
+  await send('Dark mode, please'); await going;
+  check('a second click while sending doesn’t send twice', posts.length === 1, posts.length);
+  check('{ ok: true } shows it was sent, clears the box and turns Send back on', /^Sent/.test(msg()) && els['#rqText'].value === '' && els['#rqSend'].disabled === false, msg());
+  const { url, opt, body } = posts[0], type = Object.entries(opt.headers).map(([k, v]) => k.toLowerCase() + ': ' + v).join();
+  check('the post holds only the text, the page name and the empty bot trap', JSON.stringify(body) === JSON.stringify({ text: 'Dark mode, please', page: 'Graduation Map', website: '' }), opt.body);
+  check('it goes to the set address as plain text (no preflight), without cookies', url === URL_SET && opt.method === 'POST' && type === 'content-type: text/plain;charset=utf-8' && opt.credentials === 'omit', type);
+  open(4, true); await send('A checklist');
+  check('from the Advisor page, the page name is “Advisor”', posts[1].body.page === 'Advisor', posts[1].body.page);
+
+  const failures = { 'a network error': async () => { throw new TypeError('Failed to fetch'); }, 'a reply that isn’t JSON': reply('<html>Sign in</html>'), '{ ok: false }': reply('{"ok":false,"error":"empty"}'), 'JSON without ok': reply('{"status":"running"}'), 'a null reply': reply('null'), '{ ok: "true" } (not a real true)': reply('{"ok":"true"}') };
+  for (const [name, r] of Object.entries(failures)) {
+    open(4, false); respond = r; await send('Keep my words');
+    check(`${name}: says it was not sent and keeps the text`, said.test(msg()) && els['#rqText'].value === 'Keep my words' && els['#rqSend'].disabled === false, msg());
+  }
+  open(4, false); timers = []; respond = o => new Promise((_, no) => o.signal.addEventListener('abort', () => no(new Error('aborted'))));
+  going = send('Slow one'); const limit = timers.find(x => x.ms === 15000); if (limit) { limit.fn(); await going; }
+  check('no reply in 15 seconds counts as not sent', !!limit && said.test(msg()) && els['#rqText'].value === 'Slow one');
+
+  for (const [ok, want] of [[true, /^Sent/], [false, said]]) {
+    open(4, false); toasts = []; let answer; respond = () => new Promise(done => { answer = done; });
+    going = send('Closed early'); run('closeModal()'); answer({ json: async () => ({ ok }) });
+    const threw = await going.then(() => '', e => String(e));
+    check(`closing the box before a ${ok ? 'good' : 'bad'} reply is safe, and a short message says how it went`, !threw && toasts.length === 1 && want.test(toasts[0]), threw || toasts.join());
+  }
+  check('nothing about requests is saved in the browser', stored === 0);
+}
+
+// The Apps Script the owner pastes into the sheet, run against a fake Google Sheet
+function appsScriptTests() {
+  console.log('Request a feature (Apps Script: tools/feature-requests/Code.gs)');
+  const sheetApp = (rows, maxRows = 1000) => {                               // rows: null = the tab doesn't exist yet
+    const make = (cells, max) => ({ cells, fmt: {}, getLastRow: () => cells.length, getMaxRows: () => max, insertRowAfter() { max++; }, appendRow(r) { cells.push([...r]); },
+      getRange(r, c, n, w) { if (r + n - 1 > max) throw new Error('The coordinates of the range are outside the dimensions of the sheet.'); const at = this;
+        return { getValues: () => cells.slice(r - 1, r - 1 + n).map(x => x.slice(c - 1, c - 1 + w)), setNumberFormats(f) { f.forEach((x, i) => { at.fmt[r + i] = x; }); },
+          setValues(v) { v.forEach((x, i) => { cells[r - 1 + i] = [...x]; (at.fmtAtWrite = at.fmtAtWrite || {})[r + i] = at.fmt[r + i]; }); } }; } });
+    const tabs = rows ? { Requests: make(rows, maxRows) } : {}, log = { locked: 0, freed: 0 };
+    const ctx = { console: { error() {} }, Date, SpreadsheetApp: { flush() {}, getActiveSpreadsheet: () => ({ getSheetByName: n => tabs[n] || null, insertSheet: n => (tabs[n] = make([], 1000)) }) },
+      LockService: { getScriptLock: () => ({ tryLock: () => { log.locked++; return !log.busy; }, releaseLock: () => { log.freed++; } }) },
+      ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ s, setMimeType(m) { this.m = m; return this; } }) } };
+    vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(ROOT, 'tools', 'feature-requests', 'Code.gs'), 'utf8'), ctx, { filename: 'Code.gs' });
+    const raw = e => { const o = ctx.doPost(e); return o.m === 'json' ? JSON.parse(o.s) : null; };
+    return { tabs, log, raw, post: b => raw({ postData: { contents: JSON.stringify(b) } }), get: () => ctx.doGet({ parameter: {} }).s, rows: () => (tabs.Requests ? tabs.Requests.cells.slice(1) : []) };
+  };
+  const HEAD = ['Received', 'Page', 'Request', 'Status'], good = { text: '  Dark mode  ', page: 'Advisor', website: '' };
+  { const a = sheetApp(null), r = a.post(good), row = a.rows()[0] || [];
+    check('the first request makes the Requests tab with its header, then the row', r.ok === true && a.tabs.Requests.cells[0].join() === HEAD.join() && a.rows().length === 1 && Object.prototype.toString.call(row[0]) === '[object Date]' && row.slice(1).join('|') === 'Advisor|Dark mode|new', JSON.stringify(a.rows()));
+    a.post({ ...good, text: 'Another', page: 'P'.repeat(60) });
+    check('the next one is added below, with the page name cut to 40 characters', a.rows().length === 2 && a.rows()[1][1] === 'P'.repeat(40) && a.rows()[0][2] === 'Dark mode');
+    check('every write is locked, and the lock is always released', a.log.locked === 2 && a.log.freed === 2); }
+  { const a = sheetApp(null), bad = ['=IMPORTXML("http://x.example","//a")', '+1+1', '-1+1', '@SUM(A1)', '\t=1+1', '\r=1+1'];
+    bad.forEach(x => a.post({ text: x, page: x, website: '' }));
+    check('text or a page name that looks like a formula is stored as plain text', a.rows().length === bad.length && a.rows().every((r, i) => [r[1], r[2]].every(v => v[0] === "'" && v.includes(bad[i].trim()))) && a.rows().every((_, i) => a.tabs.Requests.fmtAtWrite[i + 2].slice(1).join() === '@,@,@'), JSON.stringify(a.rows().map(r => r[2]))); }
+  { const a = sheetApp([HEAD]), r = a.post({ ...good, website: 'http://spam.example' });
+    check('a filled bot trap gets { ok: true } but stores nothing', r.ok === true && a.rows().length === 0); }
+  { const a = sheetApp([HEAD]);
+    check('empty, missing and non-text requests are turned down', [{ ...good, text: ' \n ' }, { page: 'Advisor' }, { ...good, text: { a: 1 } }].every(b => a.post(b).ok === false) && a.rows().length === 0);
+    check('1001 characters is too long; 1000 is stored', a.post({ ...good, text: 'x'.repeat(1001) }).ok === false && a.rows().length === 0 && a.post({ ...good, text: 'x'.repeat(1000) }).ok === true && a.rows().length === 1);
+    check('a broken post (no body, not JSON, null) gets { ok: false }, not a crash', [undefined, {}, { postData: { contents: '{nope' } }, { postData: { contents: 'null' } }].every(e => a.raw(e).ok === false) && a.rows().length === 1); }
+  { const day = (n, d) => Array.from({ length: n }, () => [d, 'Advisor', 'x', 'new']), old = new Date(Date.now() - 3 * 864e5);
+    const a = sheetApp([HEAD, ...day(300, old), ...day(199, new Date())]);
+    check('200 a day: the 200th of today is stored, the 201st is turned down, older days don’t count', a.post(good).ok === true && a.post(good).ok === false && a.rows().length === 500, a.rows().length); }
+  { const a = sheetApp([HEAD, [new Date(), 'Advisor', 'x', 'new']], 2);
+    check('a full tab grows instead of failing', a.post(good).ok === true && a.rows().length === 2); }
+  { const a = sheetApp([HEAD]); a.log.busy = true;
+    check('when the sheet is busy, nothing is stored and the site is told', a.post(good).ok === false && a.rows().length === 0); }
+  { const a = sheetApp([HEAD, [new Date(), 'Advisor', 'SECRET IDEA', 'new']]), s = a.get();
+    check('opening the address only says it’s running: no stored text, and never { ok: true }', JSON.stringify(JSON.parse(s)) === '{"status":"running"}', s); }
+}
+
+appsScriptTests();
+featureRequestTests().then(() => {
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+});
